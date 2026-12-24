@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 242" width="1120" height="242" role="img" aria-labelledby="title desc">
+<title id="title">Track — Seven songs away.</title>
+<desc id="desc">A path winds across a teal street grid in seven colors and ends at a vinyl record.</desc>
+<defs>
+  <pattern id="blocks" width="84" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+    <path d="M0 56V0H84 M42 0V56" fill="none" stroke="#175149" stroke-width="3"/>
+  </pattern>
+  <linearGradient id="fade"><stop stop-color="#07332f"/><stop offset="1" stop-color="#07332f" stop-opacity="0"/></linearGradient>
+  <clipPath id="frame"><rect width="1120" height="242" rx="28"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1120" height="242" fill="#07332f"/>
+  <rect x="418" width="702" height="242" fill="url(#blocks)"/>
+  <path d="M470 259Q655 229 755 116T1160 96" stroke="#116158" fill="none" stroke-width="27"/>
+  <rect x="418" width="255" height="242" fill="url(#fade)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="47" y="69" fill="#81efbb" font-size="23" font-weight="700" letter-spacing="5">TRACK</text>
+    <text x="44" y="147" fill="white" font-size="60" font-weight="700" letter-spacing="-2.6">Seven songs away.</text>
+    <text x="48" y="193" fill="#bee6db" font-size="21">A journey measured in music.</text>
+  </g>
+  <g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M606 173l79-35-22-49 72-32 58 130 73-32-24-55 121-54 24 54" stroke="#062623" stroke-width="24"/>
+    <path d="M606 173l79-35" stroke="#fc5789"/>
+    <path d="M685 138l-22-49" stroke="#ff8851"/>
+    <path d="M663 89l72-32" stroke="#ffcf55"/>
+    <path d="M735 57l58 130" stroke="#85e5bf"/>
+    <path d="M793 187l73-32" stroke="#41cce2"/>
+    <path d="M866 155l-24-55" stroke="#849bff"/>
+    <path d="M842 100l121-54 24 54" stroke="#c19dfb"/>
+  </g>
+  <circle cx="606" cy="173" r="13" fill="#ff4678" stroke="white" stroke-width="6"/>
+  <g transform="translate(990 120)">
+    <circle r="65" fill="#071e22" stroke="#c1ffdb" stroke-width="4"/>
+    <g stroke="#32625a" stroke-width="1.5" fill="none">
+      <circle r="55"/><circle r="49"/><circle r="43"/><circle r="37"/>
+    </g>
+    <circle r="26" fill="#85efb9"/><circle r="7" fill="#07332f"/>
+    <path d="M-43-31Q-33-46-16-51M43 31Q33 46 16 51" fill="none" stroke="#bcf4dd" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</g>
+</svg>
