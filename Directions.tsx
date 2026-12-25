@@ -8,6 +8,7 @@ import {
   ScrollView,
   useWindowDimensions,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import Icon from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +20,20 @@ import { segments } from "./geometry.mjs";
 import Art from "./Art";
 import JourneyMap from "./JourneyMap";
 import type { Route, Song } from "./types";
+const web = Platform.OS === "web";
+function usePanel() {
+  const { width, height } = useWindowDimensions();
+  const side = web && width > height && width >= 520;
+  const panelWidth = side
+    ? Math.max(284, Math.min(400, Math.round(width * 0.46)))
+    : width;
+  return {
+    width: panelWidth,
+    height,
+    side,
+    compact: web && (panelWidth < 365 || (side ? height < 360 : height < 690)),
+  };
+}
 const green = "#009e4c",
   ink = "#171a1e",
   grey = "#596068";
@@ -32,19 +47,34 @@ const eta = (ms: number) =>
     hour12: false,
   });
 function Summary({ count, route }: { count: string | null; route: Route }) {
+  const { compact } = usePanel();
   return (
     <View style={s.line}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={s.big}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[s.big, compact && { fontSize: 24, lineHeight: 33 }]}
+      >
         {count ? count + (count === "1" ? " song" : " songs") : "— songs"}
       </Text>
       <Text
-        style={[s.meta, { marginLeft: 9, flexShrink: 1 }]}
+        style={[
+          s.meta,
+          { marginLeft: 9, flexShrink: 1 },
+          compact && { fontSize: 13 },
+        ]}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
         {minutes(route.ms)}, {miles(route.meters)}
       </Text>
-      <Text style={[s.bold, { marginLeft: "auto", paddingLeft: 6 }]}>
+      <Text
+        style={[
+          s.bold,
+          { marginLeft: "auto", paddingLeft: 6 },
+          compact && { fontSize: 14 },
+        ]}
+      >
         {eta(route.ms)}
       </Text>
     </View>
@@ -69,6 +99,55 @@ function Covers({ songs }: { songs: Song[] }) {
     </View>
   );
 }
+function Options({
+  children,
+  start,
+}: {
+  children: React.ReactNode;
+  start: React.ReactNode;
+}) {
+  const { height, width, side, compact } = usePanel();
+  const inset = useSafeAreaInsets();
+  if (!web)
+    return (
+      <ScrollView
+        style={[s.sheet, { maxHeight: height * 0.51, flexGrow: 0 }]}
+        contentContainerStyle={{
+          paddingBottom: Math.max(inset.bottom, 31),
+          gap: 9,
+        }}
+      >
+        {children}
+        {start}
+      </ScrollView>
+    );
+  return (
+    <View
+      style={[
+        s.sheet,
+        s.webSheet,
+        side
+          ? {
+              width,
+              height: "100%",
+              borderTopRightRadius: 0,
+              borderBottomLeftRadius: 24,
+            }
+          : { maxHeight: "58%" },
+        compact && s.compact,
+      ]}
+    >
+      <ScrollView
+        nativeID="route-options"
+        style={{ flexGrow: side ? 1 : 0, flexShrink: 1 }}
+        contentContainerStyle={{ gap: compact ? 6 : 9, paddingBottom: 8 }}
+      >
+        {children}
+      </ScrollView>
+      {start}
+    </View>
+  );
+}
 export function Preview({
   t,
   plan,
@@ -77,13 +156,13 @@ export function Preview({
   plan: Plan;
 }) {
   const inset = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
+  const { height, width, side, compact } = usePanel();
   const r = plan.routes[t.choice];
   const { state, queue } = playbackAt(plan.songs, 0);
   const pieces = segments(r, state, queue, plan.demo);
   const count = countSongs(r.ms, state, queue);
   return (
-    <View style={s.screen}>
+    <View style={[s.screen, side && s.side]}>
       <View style={{ flex: 1 }}>
         <JourneyMap
           demo={plan.demo}
@@ -95,40 +174,59 @@ export function Preview({
         <View
           style={[
             s.address,
-            { top: Math.max(inset.top + 10, Math.min(height * 0.069, 58)) },
+            web
+              ? {
+                  top: compact ? 7 : 14,
+                  left: 10,
+                  right: 10,
+                  paddingHorizontal: 4,
+                  paddingVertical: compact ? 3 : 8,
+                }
+              : { top: Math.max(inset.top + 10, Math.min(height * 0.069, 58)) },
           ]}
         >
           <Pressable
             accessibilityLabel="Back"
+            style={web && s.touch}
             hitSlop={12}
-            onPress={() => t.go(plan.savedId ? "route" : "home")}
+            onPress={() =>
+              t.go(
+                plan.savedId ? "route" : web && !plan.demo ? "pilot" : "home",
+              )
+            }
           >
             <Icon name="chevron-back" size={24} color={ink} />
           </Pressable>
-          <View style={{ marginHorizontal: 10, gap: 14 }}>
+          <View style={{ marginHorizontal: web ? 6 : 10, gap: 14 }}>
             <View style={[s.dot, { backgroundColor: "#1c73dd" }]} />
             <View style={[s.dot, { backgroundColor: "#ef4135" }]} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.sub}>
-              {plan.savedId ? "Saved start" : "My location"}
+              {plan.savedId
+                ? "Saved start"
+                : web && plan.demo
+                  ? "Sample start"
+                  : "My location"}
             </Text>
             <Text numberOfLines={1} style={s.bold}>
               {plan.name}
             </Text>
           </View>
-          <Icon
-            name={t.mode === "WALK" ? "walk" : "car-outline"}
-            size={21}
-            color={grey}
-          />
+          {!(side && compact) && (
+            <Icon
+              name={t.mode === "WALK" ? "walk" : "car-outline"}
+              size={21}
+              color={grey}
+            />
+          )}
           <Pressable
             accessibilityLabel={
               plan.savedId ? "Manage saved route" : "Save route"
             }
             onPress={t.bookmark}
             hitSlop={10}
-            style={{ marginLeft: 12 }}
+            style={web ? s.touch : { marginLeft: 12 }}
           >
             <Icon
               name={plan.savedId ? "bookmark" : "bookmark-outline"}
@@ -138,12 +236,19 @@ export function Preview({
           </Pressable>
         </View>
       </View>
-      <ScrollView
-        style={[s.sheet, { maxHeight: height * 0.51, flexGrow: 0 }]}
-        contentContainerStyle={{
-          paddingBottom: Math.max(inset.bottom, 31),
-          gap: 9,
-        }}
+      <Options
+        start={
+          <Pressable style={s.start} disabled={!!t.busy} onPress={t.begin}>
+            {t.busy ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <>
+                <Icon name="navigate" size={21} color="white" />
+                <Text style={s.white}>Start</Text>
+              </>
+            )}
+          </Pressable>
+        }
       >
         <Summary count={count} route={r} />
         {plan.routes.map((option, i) => {
@@ -155,9 +260,16 @@ export function Preview({
             <Pressable
               key={i}
               accessibilityRole="radio"
-              accessibilityState={{ selected: t.choice === i }}
+              aria-checked={web ? t.choice === i : undefined}
+              accessibilityState={
+                web ? undefined : { selected: t.choice === i }
+              }
               onPress={() => t.chooseRoute(i)}
-              style={[s.route, i === t.choice && s.active]}
+              style={[
+                s.route,
+                i === t.choice && s.active,
+                compact && { paddingHorizontal: 8, minHeight: 56 },
+              ]}
             >
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={s.bold}>
@@ -178,7 +290,10 @@ export function Preview({
                 </Text>
               </View>
               <Covers
-                songs={plan.songs.slice(0, Math.min(n, width < 380 ? 3 : 5))}
+                songs={plan.songs.slice(
+                  0,
+                  Math.min(n, compact ? 2 : width < 380 ? 3 : 5),
+                )}
               />
               <Text style={s.bold}>{minutes(option.ms)}</Text>
             </Pressable>
@@ -214,17 +329,7 @@ export function Preview({
             paths.
           </Text>
         )}
-        <Pressable style={s.start} disabled={!!t.busy} onPress={t.begin}>
-          {t.busy ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <>
-              <Icon name="navigate" size={21} color="white" />
-              <Text style={s.white}>Start</Text>
-            </>
-          )}
-        </Pressable>
-      </ScrollView>
+      </Options>
     </View>
   );
 }
@@ -236,6 +341,7 @@ export function Live({
   finish: () => void;
 }) {
   const { trip } = session;
+  const { width, side, compact } = usePanel();
   const { remaining, player, queue, count, warning, sampleAction } = useJourney(
     session,
     finish,
@@ -251,9 +357,11 @@ export function Live({
   const action = (cmd: "play" | "pause" | "next") =>
     trip.demo
       ? sampleAction(cmd)
-      : control(cmd).catch((e) => Alert.alert("Spotify", e.message));
+      : control(cmd).catch((e) =>
+          web ? window.alert(e.message) : Alert.alert("Spotify", e.message),
+        );
   return (
-    <View style={s.screen}>
+    <View style={[s.screen, side && s.side]}>
       <View style={{ flex: 1 }}>
         <JourneyMap
           parts={trip.parts}
@@ -262,7 +370,13 @@ export function Live({
           plan={remaining.points}
           pieces={segments(remaining, player, queue, trip.demo)}
         />
-        <View style={[s.banner, { top: inset.top + 12 }]}>
+        <View
+          style={[
+            s.banner,
+            { top: web ? 10 : inset.top + 12 },
+            compact && { padding: 9, gap: 6, left: 7, right: 7 },
+          ]}
+        >
           <Icon
             name={
               turn.includes("LEFT")
@@ -273,11 +387,11 @@ export function Live({
                     ? "arrow-up"
                     : "flag"
             }
-            size={42}
+            size={compact ? 30 : 42}
             color="white"
           />
           <View style={{ flex: 1 }}>
-            <Text style={s.white}>
+            <Text style={[s.white, compact && { fontSize: 15 }]}>
               {miles(here?.meters ?? remaining.meters)}
               {n ? "  ·  " + (n === "1" ? "this song" : n + " songs") : ""}
             </Text>
@@ -290,12 +404,23 @@ export function Live({
       <View
         style={[
           s.sheet,
-          { paddingBottom: Math.max(inset.bottom, 16), gap: 12 },
+          {
+            paddingBottom: web ? 12 : Math.max(inset.bottom, 16),
+            gap: compact ? 8 : 12,
+          },
+          web && s.webSheet,
+          compact && s.compact,
+          side && {
+            width,
+            justifyContent: "center",
+            borderTopRightRadius: 0,
+            borderBottomLeftRadius: 24,
+          },
         ]}
       >
         <Summary count={count} route={remaining} />
         {!!warning && <Text style={s.small}>{warning}</Text>}
-        <View style={[s.line, { gap: 11 }]}>
+        <View style={[s.line, { gap: compact ? 5 : 11 }]}>
           {player && <Art song={player.song} size={50} />}
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={s.bold}>
@@ -308,6 +433,7 @@ export function Live({
           <>
             <Pressable
               hitSlop={8}
+              style={web && s.touch}
               accessibilityLabel={player?.playing ? "Pause" : "Play"}
               onPress={() => action(player?.playing ? "pause" : "play")}
             >
@@ -315,6 +441,7 @@ export function Live({
             </Pressable>
             <Pressable
               hitSlop={8}
+              style={web && s.touch}
               accessibilityLabel="Next track"
               onPress={() => action("next")}
             >
@@ -345,6 +472,15 @@ export function Live({
   );
 }
 const s = StyleSheet.create({
+  side: { flexDirection: "row" },
+  webSheet: { paddingBottom: 12, minHeight: 0 },
+  compact: { paddingHorizontal: 12, paddingTop: 9, paddingBottom: 8 },
+  touch: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   screen: { flex: 1, backgroundColor: "#eaf0ed" },
   line: { flexDirection: "row", alignItems: "center" },
   address: {

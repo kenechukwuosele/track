@@ -2,8 +2,26 @@ import * as Location from "expo-location";
 export { save, remove, history } from "./storage";
 import type { Mode, Point, Route, Song, Trip } from "./types";
 import { decode } from "./journey.mjs";
+import { Platform } from "react-native";
 
 export async function locate() {
+  if (Platform.OS === "web") {
+    if (!window.isSecureContext || !navigator.geolocation)
+      throw Error("Location needs a secure browser connection.");
+    return new Promise<Point>((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) =>
+          resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+        () =>
+          reject(
+            Error(
+              "Couldn’t get your position. Allow precise location in Safari and try again.",
+            ),
+          ),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+      ),
+    );
+  }
   if (!(await Location.requestForegroundPermissionsAsync()).granted)
     throw Error("Enable location in Settings to plan a trip.");
   const {

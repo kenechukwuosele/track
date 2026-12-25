@@ -2,6 +2,7 @@ import * as SQLite from "expo-sqlite";
 import Storage from "expo-sqlite/kv-store";
 import { routeStore } from "./savedRoutes.mjs";
 export const bookmarks = routeStore(Storage);
+export const temporaryBookmarks=()=>false;
 import type { Trip } from "./types";
 const db = SQLite.openDatabaseSync("journeys.db");
 db.execSync(

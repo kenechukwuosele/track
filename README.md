@@ -30,6 +30,10 @@ Track pairs a route with a listening queue. Before you leave, it estimates where
 
 > **Development status** — The sample runs without credentials. The iOS and Android JavaScript bundles export successfully. Spotify playback, Google Maps routing and GPS recording still need verification together on physical phones.
 
+## iPhone browser pilot
+
+**Spotify + GPS** connects to Spotify and uses a map pin, OpenStreetMap tiles and community walking or driving routes. This path skips Google billing. [Read the iPhone test guide](IPHONE-TEST.md) for HTTPS setup, location privacy and session limits. The local Chrome test uses simulated services. Live verification is pending.
+
 ## Try the silent demo
 
 Use Node.js 22.15 and npm. From the project root, run the following commands.
@@ -39,7 +43,7 @@ npm ci
 npm start -- --web
 ```
 
-Choose **Walk** or **Drive**, then **Try a silent sample trip**. No location permission or sign-in is required. The browser preview uses the same React Native screens with a drawn map and accelerated, silent playback.
+On the web, Track opens to a full-screen OpenStreetMap. Choose **Walk** or **Drive**, then **Demo** → **Try a silent sample trip**. No location permission or sign-in is required. The silent trip uses the same React Native screens with a drawn map and accelerated, silent playback.
 
 | Try this | What to look for |
 | --- | --- |
@@ -85,7 +89,7 @@ The plus sign tells you the queue ends before the route does. A pause suspends t
 
 | Area | Evidence |
 | --- | --- |
-| Logic and route server | **12 tests passed** with Node’s test runner. Coverage includes partial tracks, GPS gaps, route projection, playlist isolation, SQLite-backed persistence tests and mocked Google responses. |
+| Logic and route server | **16 tests passed** with Node’s test runner. Coverage includes partial tracks, GPS gaps, route projection, playlist isolation, SQLite-backed persistence tests and mocked Google and OSRM responses. |
 | Browser interaction | **Passed** at 390 × 844 in Chrome. Tested walking, driving, alternate selection, playback controls, arrival, history, saving a recorded path, changing and clearing music, reloading two routes and removing a bookmark. |
 | Toolchain | **Passed** strict TypeScript checks and Expo exports for iOS, Android and web. |
 | Still to verify | Native compilation and signing, OAuth callback, real playback, live Google responses, GPS accuracy and SQLite persistence across a phone restart. |
@@ -117,9 +121,11 @@ The harness writes demo images to `previews/`. Use only fictional data for publi
 | Screens and flow | [App.tsx](App.tsx), [Directions.tsx](Directions.tsx) and [useTrack.ts](useTrack.ts) use Expo SDK 54, React Native 0.81 and TypeScript. |
 | Spotify | [spotify.ts](spotify.ts) uses authorization code with PKCE, SecureStore, playlist and saved-track reads, and Spotify Connect controls. It requests up to 100 playable tracks for the starting queue. Spotify handles audio. |
 | Routing | [server.mjs](server.mjs) validates requests and calls Google Routes. [trips.ts](trips.ts) decodes the returned paths. [JourneyMap.tsx](JourneyMap.tsx) renders live routes with react-native-maps. |
-| Reuse and history | [savedRoutes.mjs](savedRoutes.mjs) keeps playlist references separate from trip records. [storage.ts](storage.ts) uses SQLite. [storage.web.ts](storage.web.ts) keeps sample history in memory and bookmarks in browser local storage. |
+| Reuse and history | [savedRoutes.mjs](savedRoutes.mjs) keeps playlist references separate from trip records. [storage.ts](storage.ts) uses SQLite. [storage.web.ts](storage.web.ts) keeps browser trip history in memory and bookmarks in browser local storage. |
 
 ## Live device setup
+
+These steps apply to native builds. For Safari use [the web pilot guide](IPHONE-TEST.md).
 
 Use a private development environment. Review the [release constraints](#privacy-and-release-constraints) before connecting real accounts. The silent demo needs none of the following credentials.
 
@@ -162,7 +168,7 @@ Reopen History, select a song, save the route and restart the app. Check the ass
 
 ## Privacy and release constraints
 
-- **Location.** Keep Track visible. Locking the screen or switching apps can create gaps. The live route server receives location and destination and passes them to Google. Device history and bookmarks contain unencrypted location data. Disconnecting Spotify leaves local records in place.
+- **Location.** Keep Track visible. Locking the screen or switching apps can create gaps. The native route server receives location and destination and passes them to Google. Device history and bookmarks contain unencrypted location data. Disconnecting Spotify leaves local records in place.
 - **Provider review.** [Google’s Routes API policies](https://developers.google.com/maps/documentation/routes/policies) restrict caching. The current preview bookmark stores route geometry and instructions. Review or replace that storage before live distribution. [Spotify’s developer policy](https://developer.spotify.com/policy) also restricts integration with other services’ content. No provider clearance is claimed.
 - **Design credit.** The map-first layout takes inspiration from @tatiana.digital_’s *What if we mix Google Maps and Spotify?* reel. The screenshots show Track’s implementation with illustrated sample roads and fictional music. Typography uses [Poppins](https://github.com/itfoundry/Poppins) and controls use [Ionicons](https://ionic.io/ionicons).
 

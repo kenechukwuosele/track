@@ -1,4 +1,7 @@
 module.exports = {
+  ...(process.env.TRACK_WEB_PATH
+    ? { experiments: { baseUrl: process.env.TRACK_WEB_PATH } }
+    : {}),
   name: "Track",
   slug: "track-journeys",
   scheme: "com.trackjourneys.mobile",

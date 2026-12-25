@@ -3,6 +3,8 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "./NativeMap";
 import type { Part, Point } from "./types";
 import SampleMap, { Piece } from "./SampleMap";
 import Art, { tint } from "./Art";
+import { Platform } from "react-native";
+import OpenMap from "./OpenMap";
 export const color = (p: Part, i: number) => tint(p.song);
 type Props = {
   demo: boolean;
@@ -40,6 +42,8 @@ export default function JourneyMap({
       });
   }, [ready, plan, selected, demo]);
   if (demo) return <SampleMap {...{ parts, plan, selected, pieces, drive }} />;
+  if (Platform.OS === "web")
+    return <OpenMap {...{ parts, plan, selected, pieces }} />;
   return (
     <MapView
       style={{ flex: 1 }}

@@ -21,11 +21,13 @@ import { Ionicons as Icon } from "@expo/vector-icons";
 import { useTrack } from "./useTrack";
 import { Session, useJourney } from "./useJourney";
 import JourneyMap, { color } from "./JourneyMap";
+import MapHome from "./MapHome";
 import { control } from "./spotify";
 import { countSongs, playbackAt } from "./journey.mjs";
 import type { Trip, Song } from "./types";
 
 type Glyph = React.ComponentProps<typeof Icon>["name"];
+const web = Platform.OS === "web";
 const ink = "#191922",
   accent = "#008d46",
   paper = "#F7F7F4";
@@ -79,7 +81,15 @@ function Button({
       ]}
     >
       {icon && <Icon name={icon} size={20} color={quiet ? ink : "white"} />}
-      <Text style={[s.bold, { color: quiet ? ink : "white" }]}>{title}</Text>
+      <Text
+        style={[
+          s.bold,
+          web && { flexShrink: 1, textAlign: "center" },
+          { color: quiet ? ink : "white" },
+        ]}
+      >
+        {title}
+      </Text>
     </Pressable>
   );
 }
@@ -195,25 +205,33 @@ function Review({
 function Track() {
   const t = useTrack();
   const { page, go, plan } = t;
+  if (web && (page === "home" || page === "pilot")) return <MapHome t={t} />;
   const root = ["home", "history", "settings"].includes(page);
   if (page === "preview" && plan) return <Preview t={t} plan={plan} />;
   if (page === "live" && t.session)
     return <Live session={t.session} finish={t.finish} />;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: paper }}>
+    <SafeAreaView
+      edges={web ? [] : undefined}
+      style={{ flex: 1, backgroundColor: paper }}
+    >
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={s.header}>
+        <View nativeID="track-header" style={s.header}>
           {root ? (
             <View style={s.brand}>
               <Icon name="pulse" color={accent} size={30} />
               <Text style={s.logo}>Track</Text>
             </View>
           ) : (
-            <Pressable hitSlop={12} onPress={() => go(t.back)} style={s.brand}>
+            <Pressable
+              hitSlop={12}
+              onPress={() => go(t.back)}
+              style={[s.brand, web && s.touch]}
+            >
               <Icon name="arrow-back" size={22} />
               <Text style={s.bold}>
                 {page === "detail" ? "History" : "Back"}
@@ -223,6 +241,7 @@ function Track() {
           {root && (
             <Pressable
               accessibilityLabel="Settings"
+              style={web && s.touch}
               onPress={() => go("settings")}
               hitSlop={10}
             >
@@ -231,13 +250,16 @@ function Track() {
           )}
         </View>
         <ScrollView
+          nativeID="track-scroll"
           key={page}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.body}
         >
           {page === "home" && (
             <>
-              <Text style={s.hero}>How many songs{"\n"}away?</Text>
+              <Text nativeID="track-hero" style={s.hero}>
+                How many songs{"\n"}away?
+              </Text>
               <View style={s.switch}>
                 {(["WALK", "DRIVE"] as const).map((m) => (
                   <Pressable
@@ -259,15 +281,15 @@ function Track() {
               <View style={s.card}>
                 <View style={s.input}>
                   <Icon name="locate" color={accent} size={21} />
-                  <Text style={s.sub}>Current location</Text>
+                  <Text style={s.sub}>{"Current location"}</Text>
                 </View>
                 <View style={s.divider} />
                 <View style={s.input}>
                   <Icon name="location" color={ink} size={21} />
                   <TextInput
                     value={t.destination}
-                    accessibilityLabel="Destination"
-                    placeholder="Where to?"
+                    accessibilityLabel={"Destination"}
+                    placeholder={"Where to?"}
                     placeholderTextColor="#777680"
                     style={[s.bold, { flex: 1, minHeight: 50 }]}
                     onChangeText={t.setDestination}
@@ -287,61 +309,91 @@ function Track() {
                 icon="bookmark"
                 onPress={() => go("routes")}
               />
-              <Text style={s.kicker}>MUSIC</Text>
-              <Row
-                title={t.linked ? t.source.name : "Connect Spotify"}
-                subtitle={
-                  t.linked
-                    ? "Change playlist"
-                    : "Choose a playlist or Liked Songs"
-                }
-                icon="musical-notes"
-                onPress={t.library}
-              />
-              <Button
-                title="Preview trip"
-                onPress={() => t.preview()}
-                icon="arrow-forward"
-              />
-              <Button
-                title="Try a silent sample trip"
-                quiet
-                onPress={() => t.preview(true)}
-                icon="map-outline"
-              />
+              {
+                <>
+                  <Text style={s.kicker}>MUSIC</Text>
+                  <Row
+                    title={t.linked ? t.source.name : "Connect Spotify"}
+                    subtitle={
+                      t.linked
+                        ? "Change playlist"
+                        : "Choose a playlist or Liked Songs"
+                    }
+                    icon="musical-notes"
+                    onPress={t.library}
+                  />
+                  <Button
+                    title="Preview trip"
+                    onPress={() => t.preview()}
+                    icon="arrow-forward"
+                  />
+                  <Button
+                    title="Try a silent sample trip"
+                    quiet
+                    onPress={() => t.preview(true)}
+                    icon="map-outline"
+                  />
+                </>
+              }
             </>
           )}
           {page === "settings" && (
             <>
               <Text style={s.title}>Settings</Text>
-              <Row
-                title={t.linked ? "Disconnect Spotify" : "Connect Spotify"}
-                subtitle={
-                  t.linked
-                    ? "Saved trips stay on this device"
-                    : "Requires Spotify Premium"
-                }
-                icon="musical-notes"
-                onPress={t.linked ? t.unlink : t.library}
-              />
-              <Text style={s.bold}>Location and listening history</Text>
-              <Text style={s.sub}>
-                During live trips, Track sends your position and destination
-                through the route server to Google. Spotify handles playback on
-                your active device. GPS samples and song details are saved in
-                this app on this device. You can delete trips in History.
-              </Text>
-              <Text style={s.bold}>While travelling</Text>
-              <Text style={s.sub}>
-                Keep Track open for recording. Set up before you drive. Turn
-                estimates are approximate. Follow posted signs.
-              </Text>
+              {web ? (
+                <>
+                  <Text style={s.bold}>Browser preview</Text>
+                  <Text style={s.sub}>
+                    Silent samples use fictional routes and music. Spotify + GPS
+                    uses your active Spotify device and foreground location.
+                    History lasts until you reload.{" "}
+                    {t.temporary
+                      ? "Storage is unavailable, so bookmarks also last only until reload."
+                      : "Saved routes stay in this browser until removed or site data is cleared."}
+                  </Text>
+                  <Button
+                    title={t.linked ? "Disconnect Spotify" : "Spotify + GPS"}
+                    onPress={t.linked ? t.unlink : () => go("pilot")}
+                  />
+                </>
+              ) : (
+                <>
+                  <Row
+                    title={t.linked ? "Disconnect Spotify" : "Connect Spotify"}
+                    subtitle={
+                      t.linked
+                        ? "Saved trips stay on this device"
+                        : "Requires Spotify Premium"
+                    }
+                    icon="musical-notes"
+                    onPress={t.linked ? t.unlink : t.library}
+                  />
+                  <Text style={s.bold}>Location and listening history</Text>
+                  <Text style={s.sub}>
+                    During live trips, Track sends your position and destination
+                    through the route server to Google. Spotify handles playback
+                    on your active device. GPS samples and song details are
+                    saved in this app on this device. You can delete trips in
+                    History.
+                  </Text>
+                  <Text style={s.bold}>While travelling</Text>
+                  <Text style={s.sub}>
+                    Keep Track open for recording. Set up before you drive. Turn
+                    estimates are approximate. Follow posted signs.
+                  </Text>
+                </>
+              )}
               <Button title="Plan a trip" onPress={() => go("home")} />
             </>
           )}
           {page === "routes" && (
             <>
               <Text style={s.title}>Saved routes</Text>
+              {t.temporary && (
+                <Text accessibilityRole="alert" style={s.sub}>
+                  Storage unavailable. Saved routes will be lost on reload.
+                </Text>
+              )}
               {!t.routes.length && (
                 <>
                   <Text style={s.sub}>
@@ -386,6 +438,8 @@ function Track() {
                     style={[s.bold, { minHeight: 55 }]}
                     value={t.editing.name}
                     onChangeText={t.rename}
+                    returnKeyType={web ? "done" : undefined}
+                    blurOnSubmit={web ? true : undefined}
                   />
                 </View>
               )}
@@ -420,7 +474,7 @@ function Track() {
                 <Pressable
                   onPress={t.clear}
                   hitSlop={6}
-                  style={{ alignSelf: "flex-end" }}
+                  style={[{ alignSelf: "flex-end" }, web && s.touch]}
                 >
                   <Text style={[s.bold, { color: accent }]}>
                     Clear playlist
@@ -517,7 +571,7 @@ function Track() {
           )}
         </ScrollView>
         {root && (
-          <View style={s.nav}>
+          <View nativeID="track-nav" style={s.nav}>
             {(["home", "history"] as const).map((p) => (
               <Pressable key={p} style={s.option} onPress={() => go(p)}>
                 <Icon
@@ -556,16 +610,30 @@ export default function App() {
   );
 }
 const s = StyleSheet.create({
+  touch: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   header: {
     paddingHorizontal: 22,
-    paddingVertical: 14,
+    paddingVertical: web ? 7 : 14,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
   brand: { flexDirection: "row", gap: 7, alignItems: "center" },
   logo: { fontWeight: "900", letterSpacing: -1, fontSize: 26, color: ink },
-  body: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 34, gap: 14 },
+  body: {
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 34,
+    gap: 14,
+    ...(web
+      ? { maxWidth: 620, width: "100%" as const, alignSelf: "center" as const }
+      : {}),
+  },
   hero: {
     fontSize: 42,
     lineHeight: 46,
@@ -632,6 +700,7 @@ const s = StyleSheet.create({
   light: { backgroundColor: "#EDECF2" },
   map: {
     width: "100%",
+    ...(web ? { maxWidth: 390, alignSelf: "center" as const } : {}),
     aspectRatio: 1.37,
     borderRadius: 22,
     overflow: "hidden",

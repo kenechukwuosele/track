@@ -2,9 +2,29 @@
 const { chromium } = require("playwright");
 const fs = require("node:fs"),
   path = require("node:path");
-const root = path.resolve(process.argv.includes("--combined") ? "dist/native" : "dist/web");
+const pilot = process.argv.includes("--pilot");
+const root = path.resolve(
+  process.argv.includes("--map")
+    ? "dist/map-first"
+    : process.argv.includes("--site")
+      ? "dist/pages-site"
+      : pilot
+        ? "dist/pilot/track"
+        : process.argv.includes("--combined")
+          ? "dist/native"
+          : "dist/web",
+);
+const output = process.argv.includes("--local")
+  ? "dist/test-previews"
+  : "previews";
 const server = require("node:http").createServer((req, res) => {
-  const url = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  let url = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  if (pilot && url.startsWith("/track/")) url = url.slice(6);
+  else if (pilot && url !== "/favicon.ico") {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
   if (url === "/favicon.ico") {
     res.writeHead(204);
     res.end();
@@ -31,6 +51,14 @@ const server = require("node:http").createServer((req, res) => {
 server.listen(0, "127.0.0.1", async () => {
   let browser;
   try {
+    const base =
+      "http://127.0.0.1:" + server.address().port + (pilot ? "/track/" : "/");
+    if (process.argv.includes("--spotify"))
+      return await require("./spotify-preview.cjs")(base);
+    if (process.argv.includes("--mobile")) {
+      await require("./mobile.cjs")(base);
+      return;
+    }
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -43,12 +71,26 @@ server.listen(0, "127.0.0.1", async () => {
     page.on("console", (m) => {
       if (m.type() === "error") console.log(m.text().slice(0, 180));
     });
-    await page.goto("http://127.0.0.1:" + server.address().port);
+    if (process.argv.includes("--visual")) {
+      await page.goto(base);
+      await page.waitForTimeout(2700);
+      console.log(await page.locator("body").innerText());
+      await page.screenshot({ path: "dist/map.png" });
+      return;
+    }
+    await page.route("https://tile.openstreetmap.org/**", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+      }),
+    );
+    await page.goto(base);
     const tap = (text) => page.getByText(text, { exact: true }).first().click();
     if (process.argv.includes("--saved-routes")) {
       const show = (text) =>
         page.getByText(text, { exact: true }).first().waitFor();
       const create = async (name, playlist, alternate) => {
+        await tap("Demo");
         await tap("Try a silent sample trip");
         if (alternate) await tap("The long way");
         await page.getByLabel("Save route").click();
@@ -70,8 +112,8 @@ server.listen(0, "127.0.0.1", async () => {
       await create("River loop", "Easy Miles", true);
       await reopen("Park loop");
       await show("Morning Run");
-      fs.mkdirSync("previews", { recursive: true });
-      await page.screenshot({ path: "previews/SavedRoute.png" });
+      fs.mkdirSync(output, { recursive: true });
+      await page.screenshot({ path: path.join(output, "SavedRoute.png") });
       await tap("Use route");
       await show("Morning Run · Silent sample");
       await tap("Start");
@@ -116,13 +158,14 @@ server.listen(0, "127.0.0.1", async () => {
       return;
     }
     await tap("Drive");
+    await tap("Demo");
     await tap("Try a silent sample trip");
     await page.getByText("Fastest").waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
-    fs.mkdirSync("previews", { recursive: true });
+    fs.mkdirSync(output, { recursive: true });
     const snap = (name) =>
-      page.screenshot({ path: "previews/" + name + ".png" });
+      page.screenshot({ path: path.join(output, name + ".png") });
     await snap("Drive");
     await tap("The long way");
     await snap("Alternative");
@@ -139,6 +182,7 @@ server.listen(0, "127.0.0.1", async () => {
     await tap("History");
     await tap("Plan");
     await tap("Walk");
+    await tap("Demo");
     await tap("Try a silent sample trip");
     await page.getByText("Fastest").waitFor();
     await snap("Walk");
