@@ -374,6 +374,75 @@
           font-size: 10px !important;
         }
       }
+
+      #explore .endpoints {
+        z-index: 1;
+      }
+      #explore .shade {
+        z-index: 2;
+      }
+      #explore .endpoints.searching {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        grid-template-rows: auto minmax(0, 1fr);
+        max-height: calc(100% - 24px);
+        padding: 8px 10px 10px 16px;
+        align-items: stretch;
+      }
+      #explore .searching .dest {
+        margin: 0;
+        padding: 0;
+        gap: 8px;
+      }
+      #explore .dest input::placeholder {
+        color: #252830;
+        font-family: Semi, sans-serif;
+      }
+      #explore .matches {
+        grid-column: 1/-1;
+        overflow: auto;
+        overscroll-behavior: contain;
+        text-align: left;
+        font:
+          14px Medium,
+          sans-serif;
+        color: #4a4d56;
+        padding-right: 6px;
+      }
+      #explore .matches button {
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        gap: 10px;
+        padding: 10px 2px;
+        border-top: 1px solid #e9edec;
+        color: #191922;
+        overflow-wrap: anywhere;
+      }
+      #explore .matches button span {
+        min-width: 0;
+      }
+      #explore .matches button[aria-selected="true"],
+      #explore .matches button:hover {
+        background: #effaf4;
+      }
+      #explore .matches .name-pin {
+        font-size: 13px;
+        color: #00743a;
+      }
+      #explore .matches [role="status"]:not(:empty) {
+        padding: 10px 0;
+      }
+      #explore .matches > small {
+        border-top: 1px solid #e9edec;
+        padding: 9px 0 2px;
+        font-size: 11px;
+      }
+      #explore .map-tools {
+        margin-top: 7px;
+      }
+    #explore .searching input:focus { outline: none; box-shadow: inset 0 -2px #008d46; border-radius: 0; }
+      #explore .searching .dest { min-width: 0; }
     </style>
   </head>
   <body>
@@ -419,6 +488,6 @@
         layout();
       })();
     </script>
-  <script src="/_expo/static/js/web/AppEntry-8231d02f33d438bd47ac0d98be2b408b.js" defer></script>
+  <script src="/_expo/static/js/web/AppEntry-6bf367db312993961c2a7c4ecfe33b70.js" defer></script>
 </body>
 </html>
