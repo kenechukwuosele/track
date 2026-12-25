@@ -70,6 +70,310 @@
           line-height: 36px;
         }
       }
+      #explore {
+        flex: 1;
+        position: relative;
+        color: #191922;
+        font:
+          15px Medium,
+          sans-serif;
+        --margin: 14px;
+        --sheet: 190px;
+      }
+      #explore * {
+        box-sizing: border-box;
+      }
+      #explore .canvas {
+        display: flex;
+        position: absolute;
+        inset: calc(-1 * env(safe-area-inset-top))
+          calc(-1 * env(safe-area-inset-right))
+          calc(-1 * env(safe-area-inset-bottom))
+          calc(-1 * env(safe-area-inset-left));
+      }
+      #explore .floating {
+        padding: 14px;
+        background: #fff;
+        border-radius: 24px;
+        box-shadow: 0 3px 18px #172c3926;
+      }
+      #explore button {
+        border: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: transparent;
+        font:
+          15px Semi,
+          sans-serif;
+        color: inherit;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #explore button:active {
+        opacity: 0.72;
+      }
+      #explore .endpoints,
+      #explore .dock {
+        position: absolute;
+        left: var(--margin);
+        right: var(--margin);
+        max-width: 450px;
+        margin: auto;
+      }
+      #explore .endpoints {
+        top: 12px;
+        display: flex;
+        align-items: center;
+        padding: 3px 9px 4px 19px;
+      }
+      #explore .stops {
+        flex: 1;
+        min-width: 0;
+      }
+      #explore .stops button,
+      #explore .dest {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+      }
+      #explore .stops button {
+        color: #626773;
+        font:
+          14px Medium,
+          sans-serif;
+      }
+      #explore .dest {
+        font:
+          15px Bold,
+          sans-serif;
+        min-height: 36px;
+        margin-top: -4px;
+        padding-bottom: 6px;
+        letter-spacing: -0.4px;
+      }
+      #explore i {
+        width: 11px;
+        height: 11px;
+        flex: none;
+        background: #2673ec;
+        border-radius: 50%;
+      }
+      #explore .dest i {
+        background: #ed4038;
+      }
+      #explore input {
+        width: 100%;
+        font:
+          16px Semi,
+          sans-serif;
+        border: none;
+        padding: 0;
+        color: inherit;
+        background: white;
+      }
+      #explore input::placeholder {
+        color: #494d59;
+      }
+      #explore .dock {
+        bottom: 0;
+        left: 0;
+        right: 0;
+        border-radius: 26px 26px 0 0;
+        padding: 13px 16px 4px;
+        display: grid;
+        gap: 8px;
+        max-height: 48%;
+        overflow: auto;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #explore .modes,
+      #explore .links {
+        display: flex;
+      }
+      #explore .modes {
+        background: #f2f4f3;
+        border-radius: 16px;
+        padding: 3px;
+      }
+      #explore .modes button,
+      #explore .links button {
+        flex: 1;
+      }
+      #explore [aria-pressed="true"] {
+        background: white;
+        color: #008d46;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px #00191620;
+      }
+      #explore .primary {
+        background: #008d46;
+        color: white;
+        border-radius: 18px;
+        min-height: 52px;
+        font:
+          17px Semi,
+          sans-serif;
+        width: 100%;
+      }
+      #explore .links button {
+        font-size: 13px;
+        gap: 4px;
+      }
+      #explore .links button:first-child {
+        flex: 1.4;
+      }
+      #explore .music {
+        justify-content: space-between;
+        text-align: left;
+        gap: 12px;
+      }
+      #explore .music span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #explore small {
+        display: block;
+        color: #59616a;
+        font:
+          12px Medium,
+          sans-serif;
+      }
+      #explore .shade {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0f222d44;
+        padding: 10px;
+      }
+      #explore .popup {
+        width: min(100%, 410px);
+        max-height: 100%;
+        padding: 19px;
+        overflow: auto;
+      }
+      #explore header {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font:
+          22px Bold,
+          sans-serif;
+        letter-spacing: -1px;
+      }
+      #explore header button {
+        margin-left: auto;
+      }
+      #explore h2 {
+        font:
+          23px Bold,
+          sans-serif;
+        margin: 6px 0;
+        letter-spacing: -0.9px;
+      }
+      #explore p {
+        color: #59616a;
+        font-size: 14px;
+      }
+      #explore .popup input {
+        display: block;
+        border: 1px solid #dcdfe0;
+        padding: 13px;
+        border-radius: 14px;
+        margin: 14px 0;
+      }
+      #explore .map-tools {
+        top: calc(106px + env(safe-area-inset-top));
+        right: calc(13px + env(safe-area-inset-right));
+      }
+      #explore .credit {
+        right: calc(4px + env(safe-area-inset-right));
+        bottom: calc(var(--sheet) + env(safe-area-inset-bottom) + 4px);
+        border-radius: 7px;
+        font-size: 11px;
+      }
+      #explore .map-error {
+        top: calc(108px + env(safe-area-inset-top));
+        left: 12px;
+        bottom: auto;
+        max-width: 65%;
+        border-radius: 8px;
+        padding: 6px;
+      }
+      @media (max-width: 360px) {
+        #explore .dest {
+          font-size: 13px;
+        }
+        #explore .links button {
+          font-size: 11px;
+        }
+      }
+      @media (orientation: landscape) and (min-width: 520px),
+        (min-width: 780px) {
+        #explore .endpoints,
+        #explore .dock {
+          width: min(46%, 370px);
+          left: 12px;
+          right: auto;
+        }
+        #explore .dock {
+          max-height: calc(100% - 115px);
+          bottom: 10px;
+          border-radius: 22px;
+          padding: 10px;
+        }
+        #explore .credit {
+          bottom: calc(4px + env(safe-area-inset-bottom));
+          font-size: 10px;
+        }
+        #explore .map-tools {
+          top: calc(15px + env(safe-area-inset-top));
+        }
+        #explore .dest {
+          font-size: 13px;
+        }
+        #explore .links button {
+          font-size: 11px;
+        }
+      }
+      #root[data-editing] #explore .dock {
+        display: none;
+      }
+      #explore .canvas img {
+        filter: saturate(0.72) brightness(1.045);
+      }
+      #explore .dest input {
+        min-height: 44px;
+      }
+      #explore .credit a {
+        color: #244d59;
+      }
+      #explore .credit {
+        font: 11px/21px sans-serif !important;
+      }
+      @media (max-width: 640px) and (orientation: landscape) {
+        #explore .links button {
+          flex-direction: column;
+          gap: 0;
+        }
+        #explore .dest {
+          font-size: 12px;
+        }
+        #explore .credit {
+          font-size: 10px !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -115,6 +419,6 @@
         layout();
       })();
     </script>
-  <script src="/_expo/static/js/web/AppEntry-9ae441c65275f5d20c0089bce4cb1530.js" defer></script>
+  <script src="/_expo/static/js/web/AppEntry-8231d02f33d438bd47ac0d98be2b408b.js" defer></script>
 </body>
 </html>
