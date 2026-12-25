@@ -441,9 +441,38 @@
       #explore .map-tools {
         margin-top: 7px;
       }
-    #explore .searching input:focus { outline: none; box-shadow: inset 0 -2px #008d46; border-radius: 0; }
-      #explore .searching .dest { min-width: 0; }
-    </style>
+    
+/* Glass map controls retain a high-contrast surface when blur is unavailable. */
+#explore .floating.endpoints,#explore .stops .locate,#explore .map-tools button{
+ background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.95);
+ box-shadow:0 4px 16px #0b233827, inset 0 1px 0 #fff, inset 0 -1px 1px #678aa41a;
+}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+ #explore .floating.endpoints,#explore .stops .locate,#explore .map-tools button{
+ background:linear-gradient(155deg,#ffffffed,#f4fffccc);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+}
+#explore .floating.endpoints{top:14px;border-radius:32px;padding:6px 8px 6px 18px}
+#explore .dest{gap:12px;margin:0;padding:0}
+#explore .dest input{background:transparent;font:16px Medium,sans-serif;letter-spacing:-.3px}
+#explore .dest input::placeholder{color:#4b5360;font:16px Medium,sans-serif}
+#explore .stops .locate{position:absolute;left:0;top:calc(100% + 10px);width:auto;gap:7px;border-radius:24px;padding:0 14px;color:#1e4356;font:13px Semi,sans-serif}
+#explore .endpoints>button{background:#edf4f0aa;border:1px solid #ffffffbd;border-radius:50%;color:#17332a}
+#explore .floating.endpoints.searching{border-radius:25px;padding:7px 10px 9px 16px}
+#explore .map-tools{margin-top:0;top:calc(82px + env(safe-area-inset-top))}
+#explore .canvas img{filter:saturate(.66) brightness(1.07)}
+#explore button.landmark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;cursor:pointer;overflow:visible}
+#explore button.landmark>span{display:grid;place-items:center;width:28px;height:28px;border:2px solid white;border-radius:50%;box-shadow:0 1px 4px #17243646}
+#explore button.landmark b{position:absolute;top:36px;width:max-content;max-width:108px;padding:1px 5px;background:#fffffff0;border-radius:7px;font:11px/15px Semi,sans-serif;letter-spacing:-.2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;pointer-events:none;box-shadow:0 1px 4px #13243b17}
+@media(orientation:landscape) and (min-width:520px),(min-width:780px){
+ #explore .map-tools{top:calc(12px + env(safe-area-inset-top))}
+ #explore .dock{max-height:calc(100% - 141px)}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #explore .stops .locate{top:0;left:calc(100% + 8px);padding:0 10px;font-size:11px;white-space:nowrap}
+ #explore .dock{max-height:calc(100% - 94px)}
+}
+@media(prefers-reduced-transparency:reduce){#explore .floating.endpoints,#explore .stops .locate{background:white}}
+</style>
   </head>
   <body>
     <noscript>Enable JavaScript to use Track.</noscript>
@@ -488,6 +517,6 @@
         layout();
       })();
     </script>
-  <script src="/_expo/static/js/web/AppEntry-6bf367db312993961c2a7c4ecfe33b70.js" defer></script>
+  <script src="/_expo/static/js/web/index-b935c43a0516f49fe157853dd7e71715.js" defer></script>
 </body>
 </html>
