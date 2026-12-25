@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Track</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f7f7f4;
+        -webkit-text-size-adjust: 100%;
+      }
+      /* Apply the inset once around all web screens, including full-screen maps. */
+      #root {
+        display: flex;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        box-sizing: border-box;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        overflow-wrap: anywhere;
+      }
+      #root input {
+        min-width: 0;
+        font-size: 16px;
+        scroll-margin-block: 12px;
+      }
+      #root [role="button"],
+      #root [role="radio"] {
+        touch-action: manipulation;
+      }
+      #root [role="button"]:focus-visible {
+        outline: 2px solid #007e46;
+        outline-offset: -3px;
+      }
+      #track-scroll,
+      #route-options {
+        overscroll-behavior-y: contain;
+        overflow-x: hidden;
+      }
+      @media (max-height: 450px) {
+        #track-nav {
+          padding-block: 0;
+        }
+        #track-header {
+          padding-block: 2px;
+        }
+      }
+      #root[data-editing] #track-nav {
+        display: none;
+      }
+      #root[data-editing] #track-header {
+        padding-block: 0;
+      }
+      @media (max-width: 360px) {
+        #track-hero {
+          font-size: 31px;
+          line-height: 36px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Enable JavaScript to use Track.</noscript>
+    <div id="root"></div>
+    <script>
+      // Mobile keyboards can move and shrink the visual viewport without resizing the layout viewport.
+      (function () {
+        const root = document.getElementById("root");
+        const viewport = window.visualViewport;
+        let frame;
+        function layout() {
+          if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+          const field = document.activeElement;
+          const editing = field instanceof HTMLInputElement;
+          root.toggleAttribute("data-editing", editing);
+          root.style.top =
+            (viewport ? viewport.pageTop : window.scrollY) + "px";
+          root.style.height =
+            (viewport ? viewport.height : window.innerHeight) + "px";
+          const scroll = document.getElementById("track-scroll");
+          if (editing && scroll && scroll.contains(field)) {
+            const box = field.getBoundingClientRect();
+            const area = scroll.getBoundingClientRect();
+            if (box.bottom > area.bottom - 8 || box.top < area.top + 8) {
+              scroll.scrollTop +=
+                (box.top + box.bottom - area.top - area.bottom) / 2;
+            }
+          }
+        }
+        function queue() {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(layout);
+        }
+        window.addEventListener("resize", queue);
+        window.addEventListener("pageshow", queue);
+        document.addEventListener("focusin", queue);
+        document.addEventListener("focusout", queue);
+        if (viewport) {
+          viewport.addEventListener("resize", queue);
+          viewport.addEventListener("scroll", queue);
+        }
+        layout();
+      })();
+    </script>
+  <script src="/track/_expo/static/js/web/AppEntry-834d084cfadab0b5896967a789853f49.js" defer></script>
+</body>
+</html>
