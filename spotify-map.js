@@ -5,6 +5,7 @@
   if (location.hash.startsWith("#test="))
     history.replaceState(null, "", location.pathname + location.search);
   let pass = "";
+  window.trackUnlocked = () => !!pass;
   window.trackSession = (value) => {
     pass = value;
   };
