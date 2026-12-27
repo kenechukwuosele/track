@@ -60,6 +60,7 @@ export function useTrack() {
   const [page, go] = useState<Page>(() => (googlePreview || welcomeSeen() ? "home" : "welcome"));
   const [mode, setMode] = useState<Mode>("WALK");
   const [destination, setDestination] = useState("");
+  const [loginError,setLoginError]=useState("");
   const [linked, setLinked] = useState(false);
   const [client, setClient] = useState(
     process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID || "",
@@ -122,7 +123,7 @@ export function useTrack() {
         setLinked(false);
         if (web) {
           go("pilot");
-          window.alert(err.message);
+          if(googlePreview)setLoginError(err.message);else window.alert(err.message);
         }
       });
   }, []);
@@ -443,9 +444,11 @@ export function useTrack() {
     setPin,
     place,
     setPlace,
+    loginError,
     authorize: () =>
       run("Connecting to Spotify", async () => {
-        await music.login(client);
+        setLoginError("");
+        try{await music.login(client)}catch(e){if(!googlePreview)throw e;setLoginError(e instanceof Error?e.message:"Please sign in again.");go("pilot")}
       }),
     findStart: () =>
       run("Locating start", async () => {

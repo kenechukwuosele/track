@@ -5,6 +5,22 @@ import type { HomeProps } from "./MapHome";
 import type { Point } from "./types";
 import PlaceSearch from "./PlaceSearch.web";
 import OpenMap from "./OpenMap";
+import SampleMap from "./SampleMap";
+import { demoRoute, sample } from "./trips";
+import { playbackAt } from "./journey.mjs";
+import { segments } from "./geometry.mjs";
+
+function SignInPreview() {
+  const [route] = demoRoute("DRIVE");
+  const { state, queue } = playbackAt(sample, 0);
+  const pieces = segments(route, state, queue, true);
+  return (
+    <div className="example-route" aria-label="Illustrated sample journey">
+      <SampleMap drive parts={[]} plan={route.points} pieces={pieces} />
+      <div className="example-caption">Sample drive · {pieces.length} songs · 13 min</div>
+    </div>
+  );
+}
 const green = "#008d46",
   ink = "#191922";
 export default function MapHome({ t }: HomeProps) {
@@ -25,6 +41,7 @@ export default function MapHome({ t }: HomeProps) {
     return () => observer.disconnect();
   }, []);
   const gated=googlePreview&&!!(window as any).trackTestCall;
+  const locked = gated && !t.linked;
   const policy = <a href="/privacy/" target="_blank" rel="noopener noreferrer" style={{color:"#006836",fontWeight:600,textDecoration:"underline",paddingBlock:4}}>Privacy policy</a>;
   const login = t.page === "pilot" && !t.linked;
   const close = () => {
@@ -39,7 +56,7 @@ export default function MapHome({ t }: HomeProps) {
   return (
     <div id="explore" className={gated?"spotify-map":undefined}>
       <div className="canvas">
-        <OpenMap
+        {locked ? <SignInPreview /> : <OpenMap
           parts={[]}
           focus={focus}
           origin={t.origin}
@@ -55,12 +72,17 @@ export default function MapHome({ t }: HomeProps) {
             t.setPin(point);
             t.setPlace("");
           }}
-        />
+        />}
       </div>
       <PlaceSearch t={t} focusMap={setFocus} />
       <div className="floating dock">
-        {gated&&!t.linked&&<small style={{textAlign:"center",fontSize:13}}>Sign in for Google Maps and playlists. · {policy}</small>}
-        <div className="modes">
+        {locked ? (
+          <div className="signin-copy">
+            <header>{icon("pulse", green, 26)}Track</header>
+            <h2>How many songs away?</h2>
+            <p>Sign in to open Google Maps and plan a walk or drive with your playlists.</p>
+          </div>
+        ) : <div className="modes">
           {(["WALK", "DRIVE"] as const).map((m) => (
             <button
               key={m}
@@ -71,7 +93,7 @@ export default function MapHome({ t }: HomeProps) {
               <span>{m === "WALK" ? "Walk" : "Drive"}</span>
             </button>
           ))}
-        </div>
+        </div>}
         {t.linked && (
           <button className="music" onClick={t.library}>
             {icon("musical-notes", green)}
@@ -116,14 +138,15 @@ export default function MapHome({ t }: HomeProps) {
           </button>
         </div>
         <div className="links">
-          <button onClick={() => t.go("routes")}>
+          {locked && policy}
+          {!locked && <button onClick={() => t.go("routes")}>
             {icon("bookmark-outline", ink, 18)}
             <span>Saved routes</span>
-          </button>
-          <button onClick={() => t.go("history")}>
+          </button>}
+          {!locked && <button onClick={() => t.go("history")}>
             {icon("time-outline", ink, 18)}
             <span>History</span>
-          </button>
+          </button>}
           <button onClick={() => setDemo(true)}>
             {icon("play-circle-outline", ink, 18)}
             <span>Demo</span>
@@ -170,7 +193,8 @@ export default function MapHome({ t }: HomeProps) {
               </>
             ) : (
               <>
-                <h2>{gated?"Search with Google Maps":"Set up your first trip"}</h2>
+                <h2>{t.loginError?"Sign-in interrupted":gated?"Search with Google Maps":"Set up your first trip"}</h2>
+                {t.loginError?<p role="alert">{t.loginError}</p>:<>
                 <p>
                   Use Spotify Premium and connect Track to choose a playlist and
                   control playback.
@@ -180,6 +204,7 @@ export default function MapHome({ t }: HomeProps) {
                   Keep Track visible during the trip. Reloading clears sign-in
                   and clears live bookmarks and trip history.
                 </p>
+                </>}
                 {!gated&&<details open={!process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID}>
                   <summary style={{ cursor: "pointer", paddingBlock: 12 }}>
                     Spotify app settings
@@ -200,7 +225,7 @@ export default function MapHome({ t }: HomeProps) {
                   />
                 </details>}
                 {gated&&<p>{policy}</p>}
-                <button className="primary">Connect Spotify</button>
+                <button className="primary">{t.loginError?"Try signing in again":"Connect Spotify"}</button>
                 <button
                   type="button"
                   style={{ width: "100%", marginTop: 8 }}

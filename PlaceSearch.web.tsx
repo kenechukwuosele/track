@@ -140,7 +140,7 @@ export default function PlaceSearch({
       }}
     >
       <div className="stops">
-        {!open && (
+        {!open && (!gated || t.linked) && (
           <button
             className="locate"
             onClick={gated&&!t.linked?()=>t.go("pilot"):t.findStart}

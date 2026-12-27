@@ -32,7 +32,7 @@ Track pairs a route with a listening queue. Before you leave, it estimates where
 
 ## iPhone browser pilot
 
-[Track on the web](https://track.kenechukwuosele.me/) starts with a community map. Approved Spotify testers can sign in to unlock Google Maps, place search and walking or driving directions. The [privacy policy](https://track.kenechukwuosele.me/privacy/) explains what leaves the browser. Real Google searches and routes were checked with simulated Spotify and location data. The combined phone test is still pending.
+[Track on the web](https://track.kenechukwuosele.me/) shows an illustrated sample drive before Spotify sign-in. Approved Spotify testers can sign in to unlock Google Maps, place search and walking or driving directions. The [privacy policy](https://track.kenechukwuosele.me/privacy/) explains what leaves the browser. Real Google searches and routes were checked with simulated Spotify and location data. The combined phone test is still pending.
 
 [Read the iPhone test guide](IPHONE-TEST.md) for setup, the local community-map variant and session limits.
 
@@ -45,7 +45,7 @@ npm ci
 npm start -- --web
 ```
 
-On the web, Track opens to a full-screen OpenStreetMap. Choose **Walk** or **Drive**, then **Demo** → **Try a silent sample trip**. No location permission or sign-in is required. The silent trip uses the same React Native screens with a drawn map and accelerated, silent playback.
+The default local web build uses OpenStreetMap. Choose **Walk** or **Drive**, then **Demo** → **Try a silent sample trip**. No location permission or sign-in is required. The silent trip uses the same React Native screens with a drawn map and accelerated, silent playback.
 
 | Try this | What to look for |
 | --- | --- |

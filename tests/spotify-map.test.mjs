@@ -54,6 +54,8 @@ test("Track Google endpoints require successful Spotify app authorization", asyn
     assert.equal(url, "https://api.spotify.com/v1/me/playlists?limit=1");
     return Response.json({}, { status: allowed ? 200 : 403 });
   });
+  assert.deepEqual((await call({ action:"status" })).value,{ready:true});
+  assert.equal((await call({action:"status"},"","https://example.com")).code,403);
   for (const action of ["maps", "search", "route"]) {
     assert.equal((await call({ action })).code, 403);
     assert.equal((await call({ action }, "a".repeat(64))).code, 403);

@@ -11,6 +11,7 @@ if (base.includes("/spotify-map.js"))
 const boot = read("google-preview/device/boot.js");
 const js = read(source + path);
 const html = base
+  .replace(/https:\/\/(?:[\w-]+\.openstreetmap\.(?:org|de)|photon\.komoot\.io)[^\s";]*/g, "")
   .replace(
     '<script src="' + path + '" defer>',
     '<script src="/spotify-map.js" defer></script><script src="' +
@@ -39,7 +40,7 @@ const html = base
   .replace("</style>", read("google-preview/device/search.css") + "\n</style>");
 if (
   !js.includes("Sign in with Spotify") ||
-  !js.includes("trackUnlocked") ||
+  !js.includes("Illustrated sample journey") ||
   !html.includes("/spotify-map.js")
 )
   throw Error("Unexpected build");

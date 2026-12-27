@@ -27,3 +27,14 @@
 #explore.spotify-map .dest input:focus {outline:none}
 #explore.spotify-map .floating.endpoints:focus-within {border-color:#81c6ac;box-shadow:0 3px 15px #1c39262b}
 #explore.spotify-map .matches [role=option] small {margin-top:3px}
+
+#explore .example-route{position:absolute;inset:0 0 calc(var(--sheet) + env(safe-area-inset-bottom)) 0;display:flex;pointer-events:none}
+#explore .example-caption{position:absolute;left:14px;bottom:15px;padding:7px 13px;background:#ffffffed;box-shadow:0 2px 9px #18372624;border-radius:20px;font:12px Semi,sans-serif;color:#23413b}
+#explore .signin-copy h2{font-size:clamp(20px,6.6vw,28px);margin:3px 0}
+#explore .signin-copy p{margin:0;font-size:13px;line-height:1.55}
+#explore .links a{font:13px Semi,sans-serif;display:flex;align-items:center;min-height:44px}
+@media (orientation:landscape) and (min-width:520px),(min-width:780px){
+ #explore .example-route{inset:0 0 0 min(48%,390px)}
+ #explore .example-caption{bottom:6px}
+}
+@media (max-height:510px){#explore .signin-copy header{display:none}#explore .signin-copy p{font-size:12px}}

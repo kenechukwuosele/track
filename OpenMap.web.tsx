@@ -6,7 +6,9 @@ import { fit, project, unproject } from "./openRoute.mjs";
 import { tint } from "./Art";
 import type { Props } from "./OpenMap";
 import type { Point } from "./types";
-export default function OpenMap(props: Props) { return googlePreview && !((window as any).trackTestCall && props.onPin && !(window as any).trackUnlocked?.()) ? <GoogleMap {...props} /> : <CommunityMap {...props} />; }
+export default function OpenMap(props: Props) {
+  return googlePreview ? <GoogleMap {...props} /> : <CommunityMap {...props} />;
+}
 function CommunityMap({
   parts,
   plan,

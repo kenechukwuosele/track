@@ -75,6 +75,10 @@ export default async function test(req, res) {
   if (!secret) return res.status(503).end();
   if (req.headers["content-type"]?.split(";")[0] !== "application/json")
     return res.status(415).end();
+  if (req.body?.action === "status") {
+    if(!process.env.SPOTIFY_CLIENT_ID?.trim()||!process.env.TRACK_TEST_MAPS_KEY?.trim())return res.status(503).end();
+    return res.status(200).json({ ready: true });
+  }
   if (req.body?.action === "login") return authorize(req.body, res, secret);
   const match = /^Bearer (([0-9]{13})\.[a-f0-9]{36})\.([a-f0-9]{64})$/.exec(
     req.headers.authorization || "",

@@ -33,6 +33,11 @@ export async function login(
     !(location.protocol === "https:" || location.hostname === "127.0.0.1")
   )
     throw Error("Open Track on its registered HTTPS address in Safari.");
+  if ((globalThis as any).trackTestCall) {
+    const probe = await connectGate("status", {});
+    if (!probe.ok || !(await probe.json().catch(()=>null))?.ready)
+      throw Error("Track’s sign-in service is unavailable. Try again in a few minutes.");
+  }
   const verifier = random(),
     state = random(),
     redirect = callback();
@@ -66,6 +71,16 @@ export async function login(
   });
   location.assign("https://accounts.spotify.com/authorize?" + params);
 }
+async function connectGate(action:"status"|"login", body:Record<string,string>):Promise<Response>{
+ const controller = new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),action==="status"?10000:25000);
+ try{
+   return await (globalThis as any).trackTestCall(action,{body:JSON.stringify(body),signal:controller.signal});
+ }catch{
+   if(!navigator.onLine)throw Error("You’re offline. Reconnect and try signing in again.");
+   throw Error("Can’t reach Track’s sign-in service. Open Track in Chrome or Safari and switch between Wi-Fi and mobile data, then try again.");
+ }finally{clearTimeout(timeout)}
+}
 async function exchange(
   clientId: string,
   params: Record<string, string>,
@@ -74,7 +89,7 @@ async function exchange(
   const version = generation;
   const gate=(globalThis as any).trackTestCall;
  const unlock=gate && params.grant_type==="authorization_code";
- const response = unlock ? await gate("login",{body:JSON.stringify(params)}) : await fetch("https://accounts.spotify.com/api/token", {
+ const response = unlock ? await connectGate("login",params) : await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
     redirect: "error",
     cache: "no-store",
@@ -83,8 +98,8 @@ async function exchange(
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId, ...params }),
   });
-  if(unlock && response.status===403)throw Error('Spotify has not approved this account for Track. Check User Management in your Spotify app.');
-  if(unlock && response.status===503)throw Error('Spotify verification unavailable. Please reconnect.');
+  if(unlock && response.status===403)throw Error('Spotify denied playlist access. Check that you signed in with the account invited to Track.');
+  if(unlock && (response.status===429 || response.status>=500))throw Error('Spotify verification unavailable. Please reconnect.');
   if (!response.ok)
     throw Error(
       "Spotify sign-in expired or was rejected. Check your registered address and reconnect.",
