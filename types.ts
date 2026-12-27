@@ -16,6 +16,7 @@ export type Part = {
 };
 export type Mode = "WALK" | "DRIVE";
 export type Trip = {
+  simulated?: boolean;
   id: number;
   name: string;
   mode: Mode;
@@ -39,6 +40,7 @@ export type Route = {
 };
 export type Source = { id: string; name: string };
 export type SavedRoute = {
+  simulated?: boolean;
   id: string;
   name: string;
   mode: Mode;

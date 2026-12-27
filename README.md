@@ -30,6 +30,12 @@ Track pairs a route with a listening queue. Before you leave, it estimates where
 
 > **Development status** — The sample runs without credentials. The iOS and Android JavaScript bundles export successfully. Spotify playback, Google Maps routing and GPS recording still need verification together on physical phones.
 
+## iPhone browser pilot
+
+[Track on the web](https://track.kenechukwuosele.me/) starts with a community map. Approved Spotify testers can sign in to unlock Google Maps, place search and walking or driving directions. The [privacy policy](https://track.kenechukwuosele.me/privacy/) explains what leaves the browser. Real Google searches and routes were checked with simulated Spotify and location data. The combined phone test is still pending.
+
+[Read the iPhone test guide](IPHONE-TEST.md) for setup, the local community-map variant and session limits.
+
 ## Try the silent demo
 
 Use Node.js 22.15 and npm. From the project root, run the following commands.
@@ -39,7 +45,7 @@ npm ci
 npm start -- --web
 ```
 
-Choose **Walk** or **Drive**, then **Try a silent sample trip**. No location permission or sign-in is required. The browser preview uses the same React Native screens with a drawn map and accelerated, silent playback.
+On the web, Track opens to a full-screen OpenStreetMap. Choose **Walk** or **Drive**, then **Demo** → **Try a silent sample trip**. No location permission or sign-in is required. The silent trip uses the same React Native screens with a drawn map and accelerated, silent playback.
 
 | Try this | What to look for |
 | --- | --- |
@@ -85,8 +91,8 @@ The plus sign tells you the queue ends before the route does. A pause suspends t
 
 | Area | Evidence |
 | --- | --- |
-| Logic and route server | **12 tests passed** with Node’s test runner. Coverage includes partial tracks, GPS gaps, route projection, playlist isolation, SQLite-backed persistence tests and mocked Google responses. |
-| Browser interaction | **Passed** at 390 × 844 in Chrome. Tested walking, driving, alternate selection, playback controls, arrival, history, saving a recorded path, changing and clearing music, reloading two routes and removing a bookmark. |
+| Logic and route server | **32 tests passed** with Node’s test runner, including route access controls, OAuth, offline credential checks and simulated SQLCipher availability. Device encryption still needs a native test. |
+| Browser interaction | **Previously passed** at 390 × 844 in Chrome before security changes. Tested walking, driving, alternate selection, playback controls, arrival, history, saving a recorded path, changing and clearing music, reloading two routes and removing a bookmark. |
 | Toolchain | **Passed** strict TypeScript checks and Expo exports for iOS, Android and web. |
 | Still to verify | Native compilation and signing, OAuth callback, real playback, live Google responses, GPS accuracy and SQLite persistence across a phone restart. |
 
@@ -117,9 +123,11 @@ The harness writes demo images to `previews/`. Use only fictional data for publi
 | Screens and flow | [App.tsx](App.tsx), [Directions.tsx](Directions.tsx) and [useTrack.ts](useTrack.ts) use Expo SDK 54, React Native 0.81 and TypeScript. |
 | Spotify | [spotify.ts](spotify.ts) uses authorization code with PKCE, SecureStore, playlist and saved-track reads, and Spotify Connect controls. It requests up to 100 playable tracks for the starting queue. Spotify handles audio. |
 | Routing | [server.mjs](server.mjs) validates requests and calls Google Routes. [trips.ts](trips.ts) decodes the returned paths. [JourneyMap.tsx](JourneyMap.tsx) renders live routes with react-native-maps. |
-| Reuse and history | [savedRoutes.mjs](savedRoutes.mjs) keeps playlist references separate from trip records. [storage.ts](storage.ts) uses SQLite. [storage.web.ts](storage.web.ts) keeps sample history in memory and bookmarks in browser local storage. |
+| Reuse and history | [savedRoutes.mjs](savedRoutes.mjs) keeps playlist references separate from trip records. [storage.ts](storage.ts) uses SQLite. [storage.web.ts](storage.web.ts) keeps browser trip history in memory and bookmarks in browser local storage. |
 
 ## Live device setup
+
+These steps apply to native builds. For Safari use [the web pilot guide](IPHONE-TEST.md).
 
 Use a private development environment. Review the [release constraints](#privacy-and-release-constraints) before connecting real accounts. The silent demo needs none of the following credentials.
 
@@ -130,7 +138,7 @@ Copy [.env.example](.env.example) to an ignored `.env` for local configuration. 
 1. Register a Web API app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard). Register the exact callback `com.trackjourneys.mobile://callback`.
 2. Set `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` to the public client ID. The mobile PKCE flow requires no client secret.
 3. Use a Spotify Premium account with [access to the app](https://developer.spotify.com/personal/documentation/web-api/concepts/user-management). Add testers through User Management when required.
-4. Play a song in Spotify on the intended phone to activate it. Track controls the active Spotify Connect device, which could otherwise be a speaker or another computer.
+4. Open Spotify on your preferred device. Playback can start from paused. Track targets the active or sole controllable device, or asks you to choose. If none appear, open Spotify with the same Premium account and refresh devices.
 
 ### 2. Configure Google Maps and the route server
 
@@ -145,7 +153,9 @@ In a billing-enabled [Google Cloud project](https://console.cloud.google.com/goo
 
 Native SDK keys are embedded during prebuild. Rebuild after changing them. Never give the Routes key an `EXPO_PUBLIC_` prefix.
 
-Run `npm run routes` with the server’s own `.env`, or `node server.mjs` with injected environment variables. The service defaults to `127.0.0.1:8787`. Keep it behind a private HTTPS gateway with access controls and quotas. The included proxy has no authentication. Disable request-body logging.
+Run `npm run routes` with the server’s own `.env`, or `node server.mjs` with injected environment variables. The service defaults to `127.0.0.1:8787`. Keep it behind a private HTTPS gateway with access controls and quotas. Disable request and authorization logging. Set ROUTE_ACCESS_TOKEN on the server only. Generate it privately with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Enter it in native Settings → Private route server. Rotate it if a tester leaves. This private pilot shares one credential and allows 20 requests per minute and three concurrent requests per server process. Use per-user authentication and shared quotas before scaling beyond the pilot. Never add this token to EXPO_PUBLIC variables.
+
+Rebuild the native binary to enable SQLCipher. On first successful open Track copies legacy trips and bookmarks to encrypted storage before clearing the old records. The key is device-bound. When unavailable, new records live only in memory. Older records cannot be cleared in this mode. Verify migration on a test device before upgrading. Existing backups may still contain plaintext.
 
 ### 3. Build and check on a phone
 
@@ -160,9 +170,13 @@ Sign in directly on the phone. Grant library, playlist, playback and precise for
 
 Reopen History, select a song, save the route and restart the app. Check the association, then remove the test data. Test GPS loss and an off-route refresh. For a drive, have a passenger operate the phone. Turn cues are estimates. Follow road signs and local conditions.
 
+## Offline release checks
+
+Run `npm run security` to check working files visible to Git and staged changes. After a web export, run `npm run security -- dist/security-verified` with the actual export directory. A finding returns a nonzero exit code. The scan looks for configured credentials, common key formats and sensitive filenames. It runs locally and does not inspect Git history, APK contents or dependency advisories.
+
 ## Privacy and release constraints
 
-- **Location.** Keep Track visible. Locking the screen or switching apps can create gaps. The live route server receives location and destination and passes them to Google. Device history and bookmarks contain unencrypted location data. Disconnecting Spotify leaves local records in place.
+- **Location.** Keep Track visible. Locking the screen or switching apps can create gaps. The native route server receives location and destination and passes them to Google. Native records use SQLCipher. Confirming Spotify disconnection deletes trips and bookmarks. Settings also offers independent deletion. Web live routes and history expire on reload. Only sample bookmarks persist. See IPHONE-TEST.md for browser location sharing.
 - **Provider review.** [Google’s Routes API policies](https://developers.google.com/maps/documentation/routes/policies) restrict caching. The current preview bookmark stores route geometry and instructions. Review or replace that storage before live distribution. [Spotify’s developer policy](https://developer.spotify.com/policy) also restricts integration with other services’ content. No provider clearance is claimed.
 - **Design credit.** The map-first layout takes inspiration from @tatiana.digital_’s *What if we mix Google Maps and Spotify?* reel. The screenshots show Track’s implementation with illustrated sample roads and fictional music. Typography uses [Poppins](https://github.com/itfoundry/Poppins) and controls use [Ionicons](https://ionic.io/ionicons).
 

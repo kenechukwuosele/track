@@ -1,17 +1,65 @@
+import { routeCredential } from "./storage";
 import * as Location from "expo-location";
 export { save, remove, history } from "./storage";
 import type { Mode, Point, Route, Song, Trip } from "./types";
 import { decode } from "./journey.mjs";
+import { Platform } from "react-native";
 
 export async function locate() {
-  if (!(await Location.requestForegroundPermissionsAsync()).granted)
+  if (Platform.OS === "web") {
+    if (!window.isSecureContext || !navigator.geolocation)
+      throw Error("Location needs a secure browser connection.");
+    return new Promise<Point>((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) =>
+          resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+        () =>
+          reject(
+            Error(
+              "Couldn’t get your position. Allow precise location in Safari and try again.",
+            ),
+          ),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+      ),
+    );
+  }
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted)
     throw Error("Enable location in Settings to plan a trip.");
-  const {
-    coords: { latitude, longitude },
-  } = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.High,
-  });
-  return { latitude, longitude };
+  if (permission.android?.accuracy === "coarse")
+    throw Error(
+      "Enable precise location for Track in Android Settings and try again.",
+    );
+  if (!(await Location.hasServicesEnabledAsync()))
+    throw Error("Turn on your phone’s location services and try again.");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { coords } = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(Error("GPS timed out. Move outdoors and try again.")),
+          20000,
+        );
+      }),
+    ]);
+    if (coords.accuracy == null || coords.accuracy > 50)
+      throw Error("GPS is too imprecise. Move outdoors and try again.");
+    return { latitude: coords.latitude, longitude: coords.longitude };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function googleRoute(origin:Point,destination:Point,mode:Mode):Promise<Route[]>{
+ const res=await ((globalThis as any).trackTestCall?.bind(null,"route") ?? fetch.bind(null,"/api/route"))({method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},body:JSON.stringify({origin,destination,mode})});
+ if(!res.headers.get("content-type")?.includes("application/json"))throw Error("Reload the private preview to sign in again.");
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error||"Google routing unavailable.");
+ return data.map(({line,ms,meters,steps}:Route & {line:string})=>{
+ const points=decode(line);
+ if(!points.length)throw Error("No route found.");
+ return {points,origin,ms,meters,steps};
+ });
 }
 export async function route(
   origin: Point,
@@ -20,15 +68,34 @@ export async function route(
 ): Promise<Route[]> {
   const url = process.env.EXPO_PUBLIC_ROUTE_URL;
   if (!url) throw Error("Configure the route server URL to start live trips.");
+  const endpoint = new URL(url);
+  if (
+    endpoint.protocol !== "https:" ||
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.search ||
+    endpoint.hash
+  )
+    throw Error("Configure a private HTTPS route endpoint.");
+  const credential = routeCredential();
+  if (!credential) throw Error("Enter the route access code in Settings.");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + credential,
+      },
       signal: controller.signal,
       body: JSON.stringify({ origin, destination, mode }),
     });
+    if (response.status === 401)
+      throw Error("Check your route access code in Settings.");
+    if (response.status === 429)
+      throw Error("Route request limit reached. Try again in a minute.");
     if (!response.ok)
       throw Error("Route unavailable. Check the address and travel mode.");
     return (await response.json()).map(

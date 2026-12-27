@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Track · Google Maps preview</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+    <script defer src="/api/maps"></script>
+  </head>
+  <body>
+    <main>
+      <div id="map"></div>
+      <div id="top">
+        <form id="search" class="glass">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <path
+              d="M1 16h6l4-12 6 24 4-17 4 5h6"
+              stroke="#00884c"
+              stroke-width="3"
+              stroke-linejoin="round"
+              fill="none"
+            />
+          </svg>
+          <input
+            type="search"
+            id="query"
+            aria-label="Search Google Maps"
+            enterkeyhint="search"
+            placeholder="Search Google Maps"
+            maxlength="140"
+            autocomplete="off"
+            required
+          />
+          <button id="submit" aria-label="Search" type="submit">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+          </button>
+        </form>
+        <section id="results" class="glass" hidden></section>
+        <nav>
+          <button class="glass" id="locate">
+            <svg viewBox="0 0 24 24" width="19" height="19">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+              <path d="M12 0v4m0 16v4M0 12h4m16 0h4" /></svg
+            >My location
+          </button>
+          <button class="glass" id="layer" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="19" height="19">
+              <path
+                d="m2 8 10-6 10 6-10 6zM2 12l10 6 10-6M2 16l10 6 10-6"
+              /></svg
+            ><span>Satellite</span>
+          </button>
+        </nav>
+        <p id="status" role="status" class="glass">Loading Google Maps…</p>
+      </div>
+      <article class="glass" id="selection" hidden>
+        <button id="close" aria-label="Clear destination">×</button>
+        <h2></h2>
+        <p></p>
+        <div id="credits"></div>
+        <a id="open" target="_blank" rel="noopener noreferrer"
+          >Open in Google Maps ↗</a
+        >
+      </article>
+      <footer><strong>Track</strong><span>Google Maps preview</span></footer>
+    </main>
+  </body>
+</html>

@@ -1,4 +1,7 @@
 module.exports = {
+  ...(process.env.TRACK_WEB_PATH
+    ? { experiments: { baseUrl: process.env.TRACK_WEB_PATH } }
+    : {}),
   name: "Track",
   slug: "track-journeys",
   scheme: "com.trackjourneys.mobile",
@@ -11,10 +14,18 @@ module.exports = {
   },
   android: {
     package: "com.trackjourneys.mobile",
+    allowBackup: false,
+    blockedPermissions: [
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+    ],
     config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY } },
   },
   plugins: [
+    "./plugins/withAndroidTestKey",
     "expo-secure-store",
+    ["expo-sqlite", { useSQLCipher: true }],
     "expo-web-browser",
     [
       "expo-location",

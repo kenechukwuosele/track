@@ -1,12 +1,23 @@
+import { googlePreview } from "./mapProvider";
+import { googleRoute } from "./trips";
+import type { DeviceChoice } from "./DevicePicker";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform } from "react-native";
 import Constants from "expo-constants";
-import type { Mode, Route, Song, Source, Trip } from "./types";
+import { communityMap } from "./mapProvider";
+import type { Mode, Route, Song, Source, Trip, Point } from "./types";
+import { openRoute } from "./openRoute.mjs";
 import type { Session } from "./useJourney";
 import * as music from "./spotify";
 import { randomUUID } from "expo-crypto";
 import type { SavedRoute } from "./types";
-import { bookmarks } from "./storage";
+import {
+  clearRecords,
+  storeCredential,
+  bookmarks,
+  temporaryBookmarks,
+  welcomeSeen,
+} from "./storage";
 import { fromTrip, sampleSources, sampleSelection } from "./savedRoutes.mjs";
 import {
   demoRoute,
@@ -19,7 +30,9 @@ import {
 } from "./trips";
 
 type Page =
+  | "welcome"
   | "home"
+  | "pilot"
   | "library"
   | "preview"
   | "live"
@@ -29,17 +42,31 @@ type Page =
   | "routes"
   | "route";
 export type Plan = {
+  simulated?: boolean;
   routes: Route[];
   songs: Song[];
   name: string;
   demo: boolean;
   savedId?: string;
 };
+const web = Platform.OS === "web";
+function routeId() {
+  // Sample identifiers are local labels, not authentication tokens.
+  return web && !globalThis.crypto?.randomUUID
+    ? "demo-" + Date.now() + "-" + Math.random().toString(36).slice(2)
+    : randomUUID();
+}
 export function useTrack() {
-  const [page, go] = useState<Page>("home");
+  const [page, go] = useState<Page>(() => (googlePreview || welcomeSeen() ? "home" : "welcome"));
   const [mode, setMode] = useState<Mode>("WALK");
   const [destination, setDestination] = useState("");
   const [linked, setLinked] = useState(false);
+  const [client, setClient] = useState(
+    process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID || "",
+  );
+  const [origin, setOrigin] = useState<Point>();
+  const [pin, setPin] = useState<Point>();
+  const [place, setPlace] = useState("");
   const [source, setSource] = useState<Source>(music.liked);
   const [sources, setSources] = useState<Source[]>([]);
   const [plan, setPlan] = useState<Plan>();
@@ -62,12 +89,42 @@ export function useTrack() {
   const [session, setSession] = useState<Session>();
   const [saved, setSaved] = useState<Trip[]>(history);
   const [detail, setDetail] = useState<Trip>();
+  const [deviceChoice, setDeviceChoice] = useState<DeviceChoice>();
+  const [playingOn, setPlayingOn] = useState("");
+  function chooseDevice(devices: music.Device[]) {
+    return new Promise<music.Device | "retry" | null>((resolve) =>
+      setDeviceChoice({
+        devices,
+        resolve: (value) => {
+          setDeviceChoice(undefined);
+          resolve(value);
+        },
+      }),
+    );
+  }
   const [busy, setBusy] = useState("");
+
   useEffect(() => {
     music
       .connected()
-      .then(setLinked)
-      .catch(() => setLinked(false));
+      .then((ok) => {
+        setLinked(ok);
+        if (web && ok) {
+          go((current) => (current === "pilot" ? "home" : current));
+        }
+        if (web) {
+          try {
+            sessionStorage.removeItem("track.plan");
+          } catch {}
+        }
+      })
+      .catch((err) => {
+        setLinked(false);
+        if (web) {
+          go("pilot");
+          window.alert(err.message);
+        }
+      });
   }, []);
   async function run(label: string, action: () => Promise<void>) {
     if (busy) return;
@@ -75,17 +132,17 @@ export function useTrack() {
     try {
       await action();
     } catch (e) {
-      Alert.alert(
-        "Track",
-        e instanceof Error ? e.message : "Please try again.",
-      );
+      const message = e instanceof Error ? e.message : "Please try again.";
+      if (web) window.alert(message);
+      else Alert.alert("Track", message);
     } finally {
       setBusy("");
     }
   }
   async function connect() {
     if (!linked) {
-      await music.login();
+      if (web) throw Error("Tap Play on the map and connect Spotify first.");
+      await music.login(client);
       setLinked(true);
     }
   }
@@ -102,23 +159,25 @@ export function useTrack() {
       if (page === "detail" && detail) {
         setDraftFrom("detail");
         edit({
-          id: randomUUID(),
+          id: routeId(),
           name: detail.name,
           route: fromTrip(detail),
           mode: detail.mode,
           demo: detail.demo,
+          simulated: detail.simulated,
           playlist: null,
         });
       } else if (plan) {
         if (plan.savedId && editing) return edit(editing);
         setDraftFrom("preview");
         edit({
-          id: randomUUID(),
+          id: routeId(),
           name: plan.name,
           route: plan.routes[choice],
           mode,
           demo: plan.demo,
-          playlist: plan.demo ? sampleSources[0] : source,
+          simulated: plan.simulated,
+          playlist: plan.demo || plan.simulated ? sampleSources[0] : source,
         });
       }
     });
@@ -140,20 +199,22 @@ export function useTrack() {
     run("Loading route", async () => {
       if (!editing) return;
       const { id, route: path, demo, playlist, name, mode: travel } = editing;
-      if (!demo) await connect();
-      const songs = demo
-        ? sampleSelection(playlist, sample)
-        : await music.selection(playlist ?? music.liked, path.ms);
+      const simulated = editing.simulated;
+      if (!demo && !simulated) await connect();
+      const songs =
+        demo || simulated
+          ? sampleSelection(playlist, sample)
+          : await music.selection(playlist ?? music.liked, path.ms);
       setMode(travel);
       chooseRoute(0);
-      setPlan({ savedId: id, routes: [path], name, demo, songs });
+      setPlan({ savedId: id, routes: [path], name, demo, simulated, songs });
       go("preview");
     });
   const library = () =>
     run("Opening Spotify", async () => {
       if (
-        (page === "route" && editing?.demo) ||
-        (page === "preview" && plan?.demo)
+        (page === "route" && (editing?.demo || editing?.simulated)) ||
+        (page === "preview" && (plan?.demo || plan?.simulated))
       ) {
         setSources(sampleSources);
       } else {
@@ -163,26 +224,111 @@ export function useTrack() {
       setReturn(page === "settings" ? "home" : page);
       go("library");
     });
-  const unlink = () =>
-    run("Disconnecting", async () => {
-      await music.disconnect();
-      setLinked(false);
-      setSource(music.liked);
-      setSources([]);
-      setPlan(undefined);
-    });
-  const preview = (demo = false) =>
+  const [code, setCode] = useState("");
+  function confirmClear(disconnect = false) {
+    const message =
+      (disconnect ? "Disconnect Spotify and delete" : "Delete") +
+      " all Track trips, listening history and saved routes on this device?";
+    const action = () =>
+      run("Clearing private data", async () => {
+        if (disconnect) {
+          await music.disconnect();
+          setLinked(false);
+        }
+        setPlayingOn("");
+        setSource(music.liked);
+        setSources([]);
+        setOrigin(undefined);
+        setPin(undefined);
+        setPlan(undefined);
+        setEditing(undefined);
+        setDetail(undefined);
+        setDestination("");
+        setPlace("");
+        setCode("");
+        setRoutes([]);
+        setSaved([]);
+        clearRecords();
+        if(web&&disconnect&&googlePreview&&(window as any).trackTestCall)location.replace(location.pathname);
+      });
+    if (web) {
+      if (window.confirm(message)) void action();
+    } else
+      Alert.alert("Clear Track data", message, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: action },
+      ]);
+  }
+  const preview = (demo = false, playNow = false) =>
     run("Planning your trip", async () => {
       chooseRoute(0);
       if (demo)
         setPlan({
           routes: demoRoute(mode),
-          name: "Hill Gardens",
+          name: web && destination.trim() ? destination.trim() : "Hill Gardens",
           songs: sample,
           demo,
         });
-      else {
-        const name = destination.trim();
+      else if (web) {
+        if (!origin || !pin) throw Error("Choose a destination on the map.");
+        await connect();
+        if (
+          !window.confirm(
+            googlePreview ? "Send your start and destination to Google through this private preview? Check the suggested route before leaving. Walking routes may lack sidewalks or paths." : "Share approximate start and destination with routing.openstreetmap.de? It logs both points, rounded to about 100 metres. Routes may start or end on a nearby street. Cancel to keep them private.",
+          )
+        )
+          return;
+        const directions = googlePreview ? await googleRoute(origin,pin,mode) : await openRoute(origin, pin, mode);
+        const songs = await music.selection(
+          source,
+          Math.max(...directions.map((r: Route) => r.ms)),
+        );
+        const planned: Plan = {
+          routes: directions,
+          name: place.trim() || "Pinned destination",
+          songs,
+          demo: false,
+        };
+        setPlan(planned);
+        if (playNow) {
+          await startTrip(planned, 0);
+          return;
+        }
+      } else if (communityMap) {
+        if (!origin || !pin)
+          throw Error("Use my location and tap a destination on the map.");
+        const approved = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            "Preview this route?",
+            "The community router at routing.openstreetmap.de logs both points, rounded to about 100 metres. Only use public test locations.",
+            [
+              {
+                text: "Cancel",
+                style: "cancel",
+                onPress: () => resolve(false),
+              },
+              { text: "Preview", onPress: () => resolve(true) },
+            ],
+            { cancelable: false },
+          ),
+        );
+        if (!approved) return;
+        const routes = await openRoute(origin, pin, mode);
+        const songs = linked
+          ? await music.selection(
+              source,
+              Math.max(...routes.map((r: Route) => r.ms)),
+            )
+          : sample;
+        setPlan({
+          routes,
+          name: "Pinned destination",
+          songs,
+          demo: false,
+          simulated: !linked,
+        });
+      } else {
+        const name = pin ? "Pinned destination" : destination.trim();
         if (!name)
           throw Error("Enter a destination with a city or street address.");
         const extra = Constants.expoConfig?.extra;
@@ -194,7 +340,9 @@ export function useTrack() {
             "Configure Google Maps and the route server in .env and rebuild. You can try a sample trip now.",
           );
         await connect();
-        const directions = await route(await locate(), name, mode);
+        const start = await locate();
+        setOrigin(start);
+        const directions = await route(start, pin ?? name, mode);
         const songs = await music.selection(
           source,
           Math.max(...directions.map((d) => d.ms)),
@@ -205,19 +353,38 @@ export function useTrack() {
     });
   const begin = () =>
     run("Starting your trip", async () => {
-      if (!plan) return;
-        if (plan.savedId && !plan.demo) await locate();
-      if (!plan.demo) await music.start(plan.songs);
-      const trip: Trip = {
-        id: Date.now(),
-        mode,
-        name: plan.name,
-        demo: plan.demo,
-        parts: [],
-      };
-      setSession({ trip, plan: plan.routes[choice], songs: plan.songs });
-      go("live");
+      if (plan) await startTrip(plan, choice);
     });
+  const play = () => {
+    if (!linked) {
+      go("pilot");
+      return;
+    }
+    if (origin && pin) return preview(false, true);
+    return run("Opening Spotify", async () => {
+      const songs = await music.selection(source, 0);
+      const device = await music.start(songs, chooseDevice);
+      if (device) setPlayingOn(device.name);
+    });
+  };
+  async function startTrip(plan: Plan, choice: number) {
+    if (plan.savedId && !plan.demo) await locate();
+    if (!plan.demo && !plan.simulated) {
+      const device = await music.start(plan.songs, chooseDevice);
+      if (!device) return;
+      setPlayingOn("");
+    }
+    const trip: Trip = {
+      id: Date.now(),
+      mode,
+      name: plan.name,
+      demo: plan.demo,
+      simulated: plan.simulated,
+      parts: [],
+    };
+    setSession({ trip, plan: plan.routes[choice], songs: plan.songs });
+    go("live");
+  }
   const finish = useCallback(() => {
     if (!session) return;
     const { trip } = session;
@@ -244,6 +411,17 @@ export function useTrack() {
     setSession(undefined);
   }, [session]);
   function erase(trip: Trip) {
+    const eraseConfirmed = () => {
+      remove(trip.id);
+      setSaved(history());
+      setDetail(undefined);
+      go("history");
+    };
+    if (web) {
+      if (window.confirm("Delete this trip and its listening history?"))
+        eraseConfirmed();
+      return;
+    }
     Alert.alert(
       "Delete this trip?",
       "This removes its route and listening history from Track.",
@@ -252,23 +430,44 @@ export function useTrack() {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => {
-            remove(trip.id);
-            setSaved(history());
-            setDetail(undefined);
-            go("history");
-          },
+          onPress: eraseConfirmed,
         },
       ],
     );
   }
   return {
+    client,
+    setClient,
+    origin,
+    pin,
+    setPin,
+    place,
+    setPlace,
+    authorize: () =>
+      run("Connecting to Spotify", async () => {
+        await music.login(client);
+      }),
+    findStart: () =>
+      run("Locating start", async () => {
+        const point = await locate();
+        setOrigin(point);
+      }),
+    temporary: temporaryBookmarks(),
     page,
     go,
     busy,
     linked,
     library,
-    unlink,
+    unlink: () => confirmClear(true),
+    clearData: () => confirmClear(),
+    code,
+    setCode,
+    saveCode: () =>
+      run("Saving code", async () => {
+        storeCredential(code.trim());
+        setCode("");
+        Alert.alert("Route access code saved");
+      }),
     source,
     sources,
     choice,
@@ -292,8 +491,8 @@ export function useTrack() {
       }),
     isSampleLibrary:
       returnPage === "route"
-        ? editing?.demo
-        : returnPage === "preview" && plan?.demo,
+        ? editing?.demo || editing?.simulated
+        : returnPage === "preview" && (plan?.demo || plan?.simulated),
     selectedId:
       returnPage === "route"
         ? editing?.playlist?.id
@@ -307,12 +506,13 @@ export function useTrack() {
           if (stored) persist(updated);
           else setEditing(updated);
         } else if (returnPage === "preview" && plan) {
-          const songs = plan.demo
-            ? sampleSelection(item, sample)
-            : await music.selection(
-                item,
-                Math.max(...plan.routes.map((r) => r.ms)),
-              );
+          const songs =
+            plan.demo || plan.simulated
+              ? sampleSelection(item, sample)
+              : await music.selection(
+                  item,
+                  Math.max(...plan.routes.map((r) => r.ms)),
+                );
           if (plan.savedId && editing) persist({ ...editing, playlist: item });
           else setSource(item);
           setPlan({ ...plan, songs });
@@ -326,6 +526,9 @@ export function useTrack() {
     preview,
     plan,
     begin,
+    play,
+    deviceChoice,
+    playingOn,
     session,
     finish,
     saved,

@@ -1,0 +1,29 @@
+#explore.spotify-map .floating.endpoints {
+  top: 12px;
+  border: 1px solid #fff;
+  border-radius: 31px;
+  background: rgba(255,255,255,.96);
+  padding: 5px 7px 5px 18px;
+  box-shadow:0 2px 6px #17263524,0 5px 19px #17263512;
+}
+#explore.spotify-map .dest { min-height:46px; gap:13px }
+#explore.spotify-map .dest input {min-width:0;height:46px; font:17px Medium,sans-serif; color:#202124}
+#explore.spotify-map .dest input::placeholder {font:17px Medium,sans-serif;color:#50565f;letter-spacing:-.35px}
+#explore.spotify-map .endpoints>button {background:#f1f4f5;color:#30373c}
+#explore.spotify-map .endpoints>button[aria-label=Settings] {
+  background:radial-gradient(circle,#008752 0 57%,white 59% 63%,#d8eae1 65% 69%,transparent 71%);
+}
+#explore.spotify-map .stops .locate {background:#fff; box-shadow:0 2px 7px #19213726;font-size:13px}
+#explore.spotify-map .floating.endpoints.searching {border-radius:24px;padding:6px 10px 9px 17px}
+#explore.spotify-map .matches [role=status] {font-size:13px; color:#59616a}
+#explore.spotify-map .matches button {padding:12px 0;gap:14px;font:15px Medium,sans-serif;color:#1f252b}
+#explore.spotify-map .matches button small {font:13px Medium,sans-serif;color:#5d6770;line-height:1.45}
+#explore.spotify-map .matches button>div:first-child {flex-shrink:0}
+#explore.spotify-map .matches>small {display:block}
+@media (max-height:410px) and (orientation:landscape){
+ #explore.spotify-map .endpoints {right:136px;left:12px;width:auto}
+ #explore.spotify-map .stops .locate {font-size:11px}
+}
+#explore.spotify-map .dest input:focus {outline:none}
+#explore.spotify-map .floating.endpoints:focus-within {border-color:#81c6ac;box-shadow:0 3px 15px #1c39262b}
+#explore.spotify-map .matches [role=option] small {margin-top:3px}

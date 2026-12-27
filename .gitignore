@@ -2,6 +2,11 @@ node_modules/
 .expo/
 .env
 .env.*
+.envrc
+.envrc.*
+.env-*
+.env_*
+.env*.bak
 !.env.example
 .npmrc
 .netrc
@@ -38,3 +43,14 @@ android/
 ios/
 dist/
 *.log
+
+# Local security reports and private test material
+/docs/security-audit.md
+.track-device-pass
+Track-iPhone.html
+.vercel/
+*.mobileconfig
+*.pfx
+*.cer
+*.apks
+*.hprof

@@ -1,66 +1,8 @@
-import * as Auth from "expo-auth-session";
-import * as Store from "expo-secure-store";
 import type { Playback, Song, Source } from "./types";
-
-const clientId = process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID || "";
-const discovery = {
-  authorizationEndpoint: "https://accounts.spotify.com/authorize",
-  tokenEndpoint: "https://accounts.spotify.com/api/token",
-};
-const redirectUri = "com.trackjourneys.mobile://callback";
-const key = "track.spotify";
-let session: Auth.TokenResponse | null = null;
+import { token, invalidate } from "./sessionAuth";
+export { login, disconnect, connected } from "./sessionAuth";
+class PlayerUnavailable extends Error {}
 let blockedUntil = 0;
-
-async function save(data: Auth.TokenResponse) {
-  if (!data.refreshToken) throw Error("Please reconnect Spotify.");
-  await Store.setItemAsync(key, data.refreshToken);
-  session = data;
-}
-export async function login() {
-  if (!clientId)
-    throw Error("Add the Spotify client ID and rebuild to enable live trips.");
-  const request = new Auth.AuthRequest({
-    clientId,
-    redirectUri,
-    usePKCE: true,
-    scopes: [
-      "playlist-read-private",
-      "playlist-read-collaborative",
-      "user-library-read",
-      "user-read-playback-state",
-      "user-modify-playback-state",
-    ],
-  });
-  const result = await request.promptAsync(discovery);
-  if (result.type !== "success")
-    throw Error("Spotify connection cancelled or declined.");
-  await save(
-    await Auth.exchangeCodeAsync(
-      {
-        clientId,
-        redirectUri,
-        code: result.params.code,
-        extraParams: { code_verifier: request.codeVerifier! },
-      },
-      discovery,
-    ),
-  );
-}
-export async function disconnect() {
-  session = null;
-  await Store.deleteItemAsync(key);
-}
-export const connected = async () => !!(await Store.getItemAsync(key));
-async function token() {
-  if (session?.shouldRefresh() === false) return session.accessToken;
-  const refreshToken = await Store.getItemAsync(key);
-  if (!refreshToken) throw Error("Connect Spotify first.");
-  const next = await Auth.refreshAsync({ clientId, refreshToken }, discovery);
-  next.refreshToken ||= refreshToken;
-  await save(next);
-  return next.accessToken;
-}
 async function api(path: string, method = "GET", body?: object): Promise<any> {
   if (Date.now() < blockedUntil)
     throw Error("Spotify is rate limiting playback checks. Try again shortly.");
@@ -81,11 +23,18 @@ async function api(path: string, method = "GET", body?: object): Promise<any> {
       blockedUntil =
         Date.now() + 1000 * (Number(response.headers.get("Retry-After")) || 30);
     if (response.status === 401) {
-      session = null;
+      invalidate();
       throw Error("Reconnect Spotify to continue.");
     }
-    if (response.status === 404)
-      throw Error("Open Spotify on your phone, play a song, then try again.");
+    if (response.status === 404) {
+      if (path.startsWith("me/player"))
+        throw new PlayerUnavailable(
+          "Spotify lost the player. Open Spotify on your preferred device and try again.",
+        );
+      throw Error(
+        "Spotify couldn't find this playlist. Choose another playlist.",
+      );
+    }
     if (response.status === 403)
       throw Error(
         "Check Spotify Premium and permission to use this playlist or device.",
@@ -94,7 +43,7 @@ async function api(path: string, method = "GET", body?: object): Promise<any> {
       throw Error(
         "Spotify unavailable (" + response.status + "). Try again shortly.",
       );
-    return response.status === 204 ? null : response.json();
+    return response.status === 204 || method !== "GET" ? null : response.json();
   } finally {
     clearTimeout(timer);
   }
@@ -148,10 +97,47 @@ export async function selection(source: Source, eta: number) {
     throw Error("No playable tracks found. Choose another playlist.");
   return songs;
 }
-export const start = (songs: Song[]) =>
-  api("me/player/play", "PUT", {
-    uris: songs.map((s) => "spotify:track:" + s.id),
-  });
+export type Device = {
+  id: string;
+  name: string;
+  type: string;
+  is_active: boolean;
+};
+type Choose = (devices: Device[]) => Promise<Device | "retry" | null>;
+export async function start(songs: Song[], choose: Choose) {
+  if (!songs.length) throw Error("Choose a playlist with playable songs.");
+  let lost = false;
+  while (true) {
+    const response = await api("me/player/devices");
+    const devices: Device[] = (response?.devices ?? []).filter(
+      (d: any) =>
+        typeof d?.id === "string" &&
+        d.id.length > 0 &&
+        !d.is_restricted &&
+        !d.is_private_session,
+    );
+    const active = devices.find((d) => d.is_active);
+    const device =
+      (!lost && (active ?? (devices.length === 1 ? devices[0] : undefined))) ||
+      (await choose(devices));
+    if (!device) return null;
+    if (device === "retry") {
+      lost = false;
+      continue;
+    }
+    try {
+      await api(
+        "me/player/play?device_id=" + encodeURIComponent(device.id),
+        "PUT",
+        { uris: songs.map((s) => "spotify:track:" + s.id) },
+      );
+      return device;
+    } catch (e) {
+      if (!(e instanceof PlayerUnavailable) || lost) throw e;
+      lost = true;
+    }
+  }
+}
 export const control = (action: "pause" | "play" | "next") =>
   api("me/player/" + action, action === "next" ? "POST" : "PUT");
 export async function playback(): Promise<Playback | null> {
