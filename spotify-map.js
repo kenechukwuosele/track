@@ -5,7 +5,6 @@
   if (location.hash.startsWith("#test="))
     history.replaceState(null, "", location.pathname + location.search);
   let pass = "";
-  window.trackUnlocked = () => !!pass;
   window.trackSession = (value) => {
     pass = value;
   };
@@ -13,6 +12,7 @@
     fetch("https://track-places.vercel.app/api/test", {
       method: "POST",
       credentials: "omit",
+      referrerPolicy:"no-referrer",
       redirect: "error",
       cache: "no-store",
       signal: options.signal,

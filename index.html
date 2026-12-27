@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com https://*.google.com blob: 'unsafe-eval' 'sha256-raaFMe9TFzXLiSWVGLGF8t1EqxOHEYU7Onve1dLWVA0='; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:  https://*.scdn.co https://*.spotifycdn.com; worker-src 'self' blob:; frame-src https://*.google.com; connect-src https://track-places.vercel.app https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com data: blob:  'self' https://accounts.spotify.com https://api.spotify.com   " />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta
       name="viewport"
@@ -441,7 +442,9 @@
       #explore .map-tools {
         margin-top: 7px;
       }
-    
+    #explore .searching input:focus { outline: none; box-shadow: inset 0 -2px #008d46; border-radius: 0; }
+      #explore .searching .dest { min-width: 0; }
+
 /* Glass map controls retain a high-contrast surface when blur is unavailable. */
 #explore .floating.endpoints,#explore .stops .locate,#explore .map-tools button{
  background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.95);
@@ -502,6 +505,17 @@
 #explore.spotify-map .floating.endpoints:focus-within {border-color:#81c6ac;box-shadow:0 3px 15px #1c39262b}
 #explore.spotify-map .matches [role=option] small {margin-top:3px}
 
+#explore .example-route{position:absolute;inset:0 0 calc(var(--sheet) + env(safe-area-inset-bottom)) 0;display:flex;pointer-events:none}
+#explore .example-caption{position:absolute;left:14px;bottom:15px;padding:7px 13px;background:#ffffffed;box-shadow:0 2px 9px #18372624;border-radius:20px;font:12px Semi,sans-serif;color:#23413b}
+#explore .signin-copy h2{font-size:clamp(20px,6.6vw,28px);margin:3px 0}
+#explore .signin-copy p{margin:0;font-size:13px;line-height:1.55}
+#explore .links a{font:13px Semi,sans-serif;display:flex;align-items:center;min-height:44px}
+@media (orientation:landscape) and (min-width:520px),(min-width:780px){
+ #explore .example-route{inset:0 0 0 min(48%,390px)}
+ #explore .example-caption{bottom:6px}
+}
+@media (max-height:510px){#explore .signin-copy header{display:none}#explore .signin-copy p{font-size:12px}}
+
 </style>
   </head>
   <body>
@@ -547,6 +561,6 @@
         layout();
       })();
     </script>
-  <script src="/spotify-map.js" defer></script><script src="/_expo/static/js/web/AppEntry-2578e51723bc91bbf6ab085d5ffa06ae.js" defer></script>
+  <script src="/spotify-map.js" defer></script><script src="/_expo/static/js/web/AppEntry-5113bb058a61479104f0bc7ca2a77b5c.js" defer></script>
 </body>
 </html>
